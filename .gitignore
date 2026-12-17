@@ -11,3 +11,4 @@
 
 # Packaged builds
 *.zip
+.release/

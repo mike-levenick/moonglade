@@ -1,0 +1,47 @@
+name: Release
+
+# Push a tag like v1.2.0 to build the zip, create a GitHub release, and upload
+# to CurseForge (once the TOC has ## X-Curse-Project-ID and the CF_API_TOKEN
+# secret is set; until then the CurseForge upload is skipped).
+#
+# Run it by hand (Actions > Release > Run workflow) for a dry run: it builds the
+# zip and attaches it to the run, without releasing or uploading anything.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  release:
+    name: Package and release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the packager reads tags and history
+
+      - name: Package (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -d
+          pandoc: 'false'
+
+      - name: Attach zip to the run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwingHider
+          path: .release/*.zip
+
+      - name: Package and release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          pandoc: 'false'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}

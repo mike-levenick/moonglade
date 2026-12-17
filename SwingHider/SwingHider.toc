@@ -2,7 +2,8 @@
 ## Title: SwingHider
 ## Notes: Druid: per form, show the built-in swing timer, hide it, or use a ridiculous one.
 ## Author: mlev
-## Version: 1.2.0
+## Version: @project-version@
+## IconTexture: Interface\Icons\Ability_Druid_CatForm
 ## SavedVariables: SwingHiderDB
 
 SwingHider.lua
