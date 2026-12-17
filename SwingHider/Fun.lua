@@ -485,7 +485,7 @@ function ns.ToggleFun()
     if not db then return end
     db.fun = not db.fun
     if db.fun then
-        print(TAG .. ": fun mode |cff00ff00ON|r. Cat Form + combat. Your friend has been notified (not really).")
+        print(TAG .. ": fun mode |cff00ff00ON|r. Cat Form + combat.")
     else
         print(TAG .. ": fun mode |cffff0000OFF|r. Good taste restored. Boring.")
     end
