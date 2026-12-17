@@ -1,40 +1,48 @@
 # SwingHider
 
-A tiny World of Warcraft Forever (Interface 16001) addon for druids: the game's
-built-in swing timer shows **only in Bear Form while in combat**. It is hidden
-out of combat, in Cat Form, in caster form, and in every other form.
+A tiny World of Warcraft Forever (Interface 16001) addon for druids: choose, for
+each form, what the swing timer does:
+
+- **show**: the game's built-in swing timer, in combat.
+- **hide**: no swing timer.
+- **fun**: a deliberately horrible swing timer of its own, in combat (see below).
+
+Out of the box, Bear Form is *show* and every other form is *hide*. Settings are
+saved across reloads. Other classes are untouched.
 
 The built-in timer is three separate Edit Mode windows (Main Hand, Off Hand,
 Ranged); SwingHider applies the rule to all three. It hides them by opacity, so
 your Edit Mode position, size and Opacity setting are kept, and in Edit Mode the
-bars always show so you can still move them. Other classes are untouched.
+bars always show so you can still move them.
 
 ## Use
 
 - Turn the swing timer on in Edit Mode (Show Swing Timer) and set its
   Visibility to **Always** or **In Combat**. *Hidden* stays hidden.
-- `/swinghider` (or `/swh`) prints what the addon sees: form, combat, and each
-  of the three bars.
+- `/swh show`, `/swh hide` or `/swh fun` sets the mode for the form you're in.
+- Add a form name to set a different one, e.g. `/swh fun cat` or
+  `/swh show bear`. Forms: `caster`, `cat`, `bear`, `moonkin`, `tree`,
+  `travel`, `aquatic`, `flight`, `other`. Or use `all`, e.g. `/swh hide all`.
+- `/swinghider` (or `/swh`) lists every form's mode and prints what the addon
+  sees: form, combat, the fun bar, and each of the three built-in bars.
 
 ## Fun mode
 
-An optional, deliberately horrible swing timer that shows **only in Cat Form
-while in combat**. It's off by default, and the setting is saved across reloads.
+On every swing you get a rainbow bar with an uneven border, your form's icon
+spinning, a countdown to the millisecond that goes negative when the swing is
+late, a combo counter that changes font every hit, confetti, pop-up words,
+shaking, a full-screen color flash, a random alert sound on the Master
+channel, and a ticker of insults aimed at good design.
 
-- `/swh fun` turns it on or off.
 - `/swh preview` runs a 10-second demo in any form, in or out of combat.
 - `/swh move` unlocks the bar so you can drag it (out of combat only); type it
   again to lock it. The spot is saved. Starting combat locks it automatically.
   `/swh move reset` puts it back at the default spot, above screen center.
 
-On every swing you get a rainbow bar with an uneven border, a spinning cat
-icon, a countdown to the millisecond that goes negative when the swing is
-late, a combo counter that changes font every hit, confetti, pop-up words,
-shaking, a full-screen color flash, a random alert sound on the Master
-channel, and a ticker of insults aimed at good design. It's a separate frame
-from Blizzard's bars and ignores the mouse except while you're moving it (which
-only works out of combat), so it can't block clicks or break the action bars. The flash is capped at about 3 per second and drawn under the
-rest of the UI.
+It's a separate frame from Blizzard's bars and ignores the mouse except while
+you're moving it (which only works out of combat), so it can't block clicks or
+break the action bars. The flash is capped at about 3 per second and drawn
+under the rest of the UI.
 
 ## Install (dev)
 

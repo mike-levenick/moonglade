@@ -1,5 +1,5 @@
--- Fun mode: a deliberately awful swing timer, shown only in Cat Form while
--- in combat. Toggle with /swh fun, try it anywhere with /swh preview.
+-- Fun mode: a deliberately awful swing timer, shown in combat in any form whose
+-- mode is "fun" (/swh fun). Try it anywhere with /swh preview.
 --
 -- This is its own frame, not Blizzard's bars, so none of it touches the
 -- managed action bar layout (see the taint note in SwingHider.lua). Mouse is
@@ -15,7 +15,7 @@
 -- The full-screen flash is capped at about 3 per second and sits under the
 -- rest of the UI. Ugly is the goal, a seizure risk on stream is not.
 
-local addonName, ns = ...
+local _, ns = ...
 local _, playerClass = UnitClass("player")
 if playerClass ~= "DRUID" then return end
 
@@ -60,7 +60,6 @@ local FACTS = {
 
 local random, sin, floor, min, max = math.random, math.sin, math.floor, math.min, math.max
 
-local db
 local root, bar, spark, catIcon, title, countdown, combo, ticker, barText
 local flashFrame, flashTex
 local borders = {}
@@ -95,7 +94,7 @@ local function IsSecret(value)
 end
 
 local function BaseOffset()
-    local pos = db and db.pos
+    local pos = ns.db and ns.db.pos
     if pos then return pos.x, pos.y end
     return DEFAULT_X, DEFAULT_Y
 end
@@ -114,7 +113,7 @@ local function SavePosition()
     local ux, uy = UIParent:GetCenter()
     if not (cx and ux) then return end
     local scale = root:GetScale()
-    db.pos = { x = floor(cx * scale - ux + 0.5), y = floor(cy * scale - uy + 0.5) }
+    ns.db.pos = { x = floor(cx * scale - ux + 0.5), y = floor(cy * scale - uy + 0.5) }
     PlaceAtBase()
 end
 
@@ -291,11 +290,19 @@ end
 local function CanShow()
     if moving then return true end
     if GetTime() < previewUntil then return true end
-    return db ~= nil and db.fun and UnitAffectingCombat("player") and ns.InCatForm()
+    return ns.db ~= nil and UnitAffectingCombat("player") and ns.CurrentMode() == "fun"
+end
+
+-- The spinning icon is the current form's (Cat Form's when there's no form).
+local function UpdateIcon()
+    local index = GetShapeshiftForm()
+    local icon = index and index > 0 and GetShapeshiftFormInfo(index) or nil
+    catIcon:SetTexture(icon or CAT_ICON)
 end
 
 local function Refresh()
     local show = CanShow() and true or false
+    if show then UpdateIcon() end
     if show == root:IsShown() then return end
     if show then
         root:Show()
@@ -450,15 +457,7 @@ end
 
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, arg1, arg2)
-    if event == "ADDON_LOADED" then
-        if arg1 ~= addonName then return end
-        SwingHiderDB = SwingHiderDB or {}
-        db = SwingHiderDB
-        -- This mode used to be called "obnoxious"; carry the saved setting over.
-        if db.fun == nil and db.obnoxious ~= nil then db.fun = db.obnoxious end
-        db.obnoxious = nil
-        Refresh()
-    elseif event == "PLAYER_SWING" then
+    if event == "PLAYER_SWING" then
         if arg2 == MAIN_HAND then Swing(arg1) end
     elseif event == "PLAYER_REGEN_DISABLED" then
         if moving then
@@ -473,7 +472,6 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         Refresh()
     end
 end)
-events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -481,16 +479,8 @@ events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
 pcall(events.RegisterEvent, events, "PLAYER_SWING")
 pcall(events.RegisterEvent, events, "PLAYER_IN_COMBAT_CHANGED")
 
-function ns.ToggleFun()
-    if not db then return end
-    db.fun = not db.fun
-    if db.fun then
-        print(TAG .. ": fun mode |cff00ff00ON|r. Cat Form + combat.")
-    else
-        print(TAG .. ": fun mode |cffff0000OFF|r. Good taste restored. Boring.")
-    end
-    Refresh()
-end
+-- SwingHider.lua calls this when the saved settings load or a mode changes.
+ns.FunRefresh = Refresh
 
 function ns.PreviewFun()
     local now = GetTime()
@@ -502,9 +492,9 @@ end
 
 -- /swh move: unlock for dragging, or lock again. /swh move reset: back to default.
 function ns.MoveFun(arg)
-    if not db then return end
+    if not ns.db then return end
     if arg == "reset" then
-        db.pos = nil
+        ns.db.pos = nil
         PlaceAtBase()
         print(TAG .. ": fun bar is back in its default spot.")
         return
@@ -524,6 +514,5 @@ end
 
 function ns.FunStatus()
     local x, y = BaseOffset()
-    return ("fun=%s shown=%s moving=%s pos=%d,%d"):format(tostring(db and db.fun or false),
-        tostring(root:IsShown()), tostring(moving), x, y)
+    return ("shown=%s moving=%s pos=%d,%d"):format(tostring(root:IsShown()), tostring(moving), x, y)
 end

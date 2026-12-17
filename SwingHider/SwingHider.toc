@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: SwingHider
-## Notes: Druid: show the built-in swing timer only in Bear Form while in combat. Optional fun Cat Form timer.
+## Notes: Druid: per form, show the built-in swing timer, hide it, or use a ridiculous one.
 ## Author: mlev
-## Version: 1.1.0
+## Version: 1.2.0
 ## SavedVariables: SwingHiderDB
 
 SwingHider.lua

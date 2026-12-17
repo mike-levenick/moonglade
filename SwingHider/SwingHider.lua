@@ -1,4 +1,9 @@
--- SwingHider: show WoW Forever's built-in swing timer only in Bear Form, in combat.
+-- SwingHider: pick, per druid form, how WoW Forever's swing timer behaves:
+--   show  the built-in swing timer, in combat
+--   hide  no swing timer at all
+--   fun   the deliberately awful one from Fun.lua, in combat
+-- Defaults: Bear Form shows, every other form hides. /swh show|hide|fun sets
+-- the form you're in; add a form name (or "all") to set another.
 --
 -- The built-in timer (Blizzard_SwingTimer) is not one frame but three separate
 -- Edit Mode "windows", each with its own position, size, opacity and visibility:
@@ -17,44 +22,69 @@
 --
 -- In Edit Mode the bars always show, so they can still be moved and sized.
 
-local _, ns = ...
+local addonName, ns = ...
 local _, playerClass = UnitClass("player")
 if playerClass ~= "DRUID" then return end
 
 local FRAME_NAMES = { "SwingTimerMainHandFrame", "SwingTimerOffHandFrame", "SwingTimerRangedFrame" }
 
--- GetShapeshiftFormID(): 5 = Bear Form, 8 = Dire Bear Form.
-local BEAR_FORM_IDS = { [5] = true, [8] = true }
--- Fallback by the form's spell: 5487 = Bear Form, 9634 = Dire Bear Form.
-local BEAR_SPELL_IDS = { [5487] = true, [9634] = true }
+-- Forms, in the order /swh lists them. "caster" is no form; "other" catches any
+-- form this table doesn't recognize.
+local FORMS = {
+    { key = "caster",  name = "Caster",       aliases = { "human", "none", "normal", "humanoid" } },
+    { key = "cat",     name = "Cat Form",     aliases = {} },
+    { key = "bear",    name = "Bear Form",    aliases = { "direbear" } },
+    { key = "moonkin", name = "Moonkin Form", aliases = { "boomkin", "owl" } },
+    { key = "tree",    name = "Tree of Life", aliases = {} },
+    { key = "travel",  name = "Travel Form",  aliases = {} },
+    { key = "aquatic", name = "Aquatic Form", aliases = { "aqua", "seal" } },
+    { key = "flight",  name = "Flight Form",  aliases = { "bird", "swiftflight" } },
+    { key = "other",   name = "Other forms",  aliases = {} },
+}
+local FORM_BY_NAME = {}
+for _, form in ipairs(FORMS) do
+    FORM_BY_NAME[form.key] = form
+    for _, alias in ipairs(form.aliases) do FORM_BY_NAME[alias] = form end
+end
 
--- GetShapeshiftFormID(): 1 = Cat Form. Spell 768 = Cat Form. (Used by Fun.lua.)
-local CAT_FORM_IDS = { [1] = true }
-local CAT_SPELL_IDS = { [768] = true }
+-- GetShapeshiftFormID() values.
+local FORM_BY_ID = {
+    [1] = "cat", [5] = "bear", [8] = "bear", [31] = "moonkin", [35] = "moonkin",
+    [2] = "tree", [36] = "tree", [3] = "travel", [4] = "aquatic", [27] = "flight", [29] = "flight",
+}
+-- Fallback by the form's spell ID.
+local FORM_BY_SPELL = {
+    [768] = "cat", [5487] = "bear", [9634] = "bear", [24858] = "moonkin", [33891] = "tree",
+    [783] = "travel", [1066] = "aquatic", [33943] = "flight", [40120] = "flight",
+}
+
+local MODES = { show = true, hide = true, fun = true }
+local DEFAULT_MODES = { bear = "show" }   -- everything else: "hide"
 
 local tracked = {}   -- frame -> { wanted = alpha the game/Edit Mode wants }
 local applying = false
 
-local function InForm(formIDs, spellIDs)
-    if formIDs[GetShapeshiftFormID() or 0] then return true end
+function ns.CurrentFormKey()
+    local key = FORM_BY_ID[GetShapeshiftFormID() or 0]
+    if key then return key end
     local index = GetShapeshiftForm()
-    if index and index > 0 then
-        local _, _, _, spellID = GetShapeshiftFormInfo(index)
-        if spellID and spellIDs[spellID] then return true end
-    end
-    return false
+    if not index or index == 0 then return "caster" end
+    local _, _, _, spellID = GetShapeshiftFormInfo(index)
+    return spellID and FORM_BY_SPELL[spellID] or "other"
 end
 
-local function InBearForm()
-    return InForm(BEAR_FORM_IDS, BEAR_SPELL_IDS)
+local function ModeFor(key)
+    local modes = ns.db and ns.db.modes
+    return modes and modes[key] or DEFAULT_MODES[key] or "hide"
 end
 
-function ns.InCatForm()
-    return InForm(CAT_FORM_IDS, CAT_SPELL_IDS)
+-- The current form's mode: "show", "hide" or "fun". Fun.lua reads this too.
+function ns.CurrentMode()
+    return ModeFor(ns.CurrentFormKey())
 end
 
 local function ShouldShow()
-    return UnitAffectingCombat("player") and InBearForm()
+    return UnitAffectingCombat("player") and ns.CurrentMode() == "show"
 end
 
 local function ApplyFrame(frame, state, show)
@@ -96,10 +126,33 @@ local function Setup()
     ApplyAll()
 end
 
+local function RefreshAll()
+    ApplyAll()
+    if ns.FunRefresh then ns.FunRefresh() end
+end
+
+local function LoadDB()
+    SwingHiderDB = SwingHiderDB or {}
+    local db = SwingHiderDB
+    db.modes = db.modes or {}
+    -- Before per-form modes, fun mode was an on/off switch for Cat Form (and was
+    -- once called "obnoxious"). Carry a saved "on" over as Cat Form = fun.
+    if db.fun or db.obnoxious then
+        if db.modes.cat == nil then db.modes.cat = "fun" end
+    end
+    db.fun, db.obnoxious = nil, nil
+    ns.db = db
+end
+
 local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
-        if arg1 == "Blizzard_SwingTimer" then Setup() end
+        if arg1 == addonName then
+            LoadDB()
+            RefreshAll()
+        elseif arg1 == "Blizzard_SwingTimer" then
+            Setup()
+        end
         return
     end
     if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
@@ -122,15 +175,47 @@ pcall(events.RegisterEvent, events, "PLAYER_IN_COMBAT_CHANGED")
 
 Setup()
 
--- /swinghider: print what the addon sees, for troubleshooting.
--- /swinghider fun: toggle fun mode. /swinghider preview: 10 s demo.
--- /swinghider move: unlock/lock the fun bar for dragging (move reset: default spot).
+local MODE_COLORS = { show = "|cff33ff33show|r", hide = "|cff999999hide|r", fun = "|cffff33ccfun|r" }
+
+local function ModeList()
+    local parts = {}
+    for _, form in ipairs(FORMS) do
+        parts[#parts + 1] = ("%s: %s"):format(form.name, MODE_COLORS[ModeFor(form.key)])
+    end
+    return table.concat(parts, ", ")
+end
+
+local function SetMode(mode, formArg)
+    if not ns.db then return end
+    if formArg == "all" then
+        for _, form in ipairs(FORMS) do ns.db.modes[form.key] = mode end
+        print(("SwingHider: every form set to %s."):format(MODE_COLORS[mode]))
+    else
+        local form = formArg == "" and FORM_BY_NAME[ns.CurrentFormKey()] or FORM_BY_NAME[formArg]
+        if not form then
+            print(("SwingHider: no form called \"%s\". Forms: caster, cat, bear, moonkin, tree,"
+                .. " travel, aquatic, flight, other, or all."):format(formArg))
+            return
+        end
+        ns.db.modes[form.key] = mode
+        print(("SwingHider: %s set to %s."):format(form.name, MODE_COLORS[mode]))
+    end
+    RefreshAll()
+end
+
+local function PrintHelp()
+    print("SwingHider: /swh show | hide | fun [form|all] sets the swing timer for your"
+        .. " current form (or the one named). /swh preview: 10 s of fun mode."
+        .. " /swh move: drag the fun bar (/swh move reset). /swh: status.")
+end
+
+-- /swinghider (or /swh): status. See PrintHelp for the rest.
 SLASH_SWINGHIDER1 = "/swinghider"
 SLASH_SWINGHIDER2 = "/swh"
 SlashCmdList.SWINGHIDER = function(msg)
     local cmd, arg = strlower(strtrim(msg or "")):match("^(%S*)%s*(.-)$")
-    if cmd == "fun" or cmd == "chaos" then
-        if ns.ToggleFun then ns.ToggleFun() end
+    if MODES[cmd] then
+        SetMode(cmd, arg)
         return
     elseif cmd == "preview" then
         if ns.PreviewFun then ns.PreviewFun() end
@@ -139,19 +224,18 @@ SlashCmdList.SWINGHIDER = function(msg)
         if ns.MoveFun then ns.MoveFun(arg) end
         return
     elseif cmd ~= "" then
-        print("SwingHider: /swh (status), /swh fun (toggle), /swh preview (10 s demo),"
-            .. " /swh move (drag the fun bar), /swh move reset")
+        PrintHelp()
         return
     end
+
+    local key = ns.CurrentFormKey()
     local index = GetShapeshiftForm()
     local spellID = index and index > 0 and select(4, GetShapeshiftFormInfo(index)) or nil
-    print(("SwingHider: formID=%s form=%s spell=%s bear=%s combat=%s -> %s"):format(
-        tostring(GetShapeshiftFormID()), tostring(index), tostring(spellID),
-        tostring(InBearForm()), tostring(UnitAffectingCombat("player") and true or false),
-        ShouldShow() and "SHOW" or "HIDE"))
-    if ns.FunStatus then
-        print(("  cat=%s %s"):format(tostring(ns.InCatForm()), ns.FunStatus()))
-    end
+    print(("SwingHider: %s (formID=%s spell=%s), mode %s, combat=%s"):format(
+        FORM_BY_NAME[key].name, tostring(GetShapeshiftFormID()), tostring(spellID),
+        MODE_COLORS[ns.CurrentMode()], tostring(UnitAffectingCombat("player") and true or false)))
+    print("  " .. ModeList())
+    if ns.FunStatus then print("  fun bar: " .. ns.FunStatus()) end
     for _, name in ipairs(FRAME_NAMES) do
         local frame = _G[name]
         local state = frame and tracked[frame]
