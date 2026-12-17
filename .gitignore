@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Editor cruft
+*.swp
+*~
+
+# Claude: keep shared project skills, ignore everything else (local settings)
+.claude/*
+!.claude/skills/
+
+# Packaged builds
+*.zip
