@@ -1,0 +1,14 @@
+# BigWigsMods/packager config. The addon lives in SwingHider/, so move it to the
+# top of the zip. Dot-files (.github, .gitignore) are left out automatically.
+package-as: SwingHider
+
+move-folders:
+  SwingHider/SwingHider: SwingHider
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - README.md
+  - docs

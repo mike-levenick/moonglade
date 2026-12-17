@@ -1,0 +1,49 @@
+# SwingHider
+
+**Summary (one line, for the CurseForge "Summary" field):**
+
+Druids: pick what the swing timer does in each form. Show it, hide it, or make it ridiculous.
+
+---
+
+**Description (paste below this line):**
+
+WoW Forever's built-in swing timer is great in Bear Form and noise everywhere
+else. SwingHider lets you choose, for each druid form, what it does:
+
+- **show**: the built-in swing timer, in combat
+- **hide**: no swing timer
+- **fun**: a swing timer so loud and ugly it should come with a warning label
+
+Out of the box, Bear Form shows the swing timer and every other form hides it.
+
+## Commands
+
+- `/swh show`, `/swh hide`, `/swh fun` set the mode for the form you're in.
+- Add a form to set a different one: `/swh fun cat`, `/swh show bear`,
+  `/swh hide all`. Forms: caster, cat, bear, moonkin, tree, travel, aquatic,
+  flight, other.
+- `/swh` lists every form's mode.
+- `/swh preview` shows 10 seconds of fun mode, anywhere.
+- `/swh move` lets you drag the fun bar (out of combat). `/swh move reset` puts
+  it back.
+
+## Fun mode
+
+A rainbow bar with a border that's a different thickness on every side, your
+form's icon spinning faster as the swing comes due, a countdown to the
+millisecond that goes negative when you're late, a combo counter that changes
+font every hit, confetti, giant pop-up words (BONK, NYA~, RAWR!!1), shaking, a
+screen flash and an alert sound on every swing, and a ticker of insults aimed at
+good design. Perfect for annoying a friend who cares about UI.
+
+The screen flash is capped at about 3 per second and drawn under the rest of
+your UI. The fun bar never takes mouse clicks in combat.
+
+## Notes
+
+- Druids only. Other classes are untouched.
+- Turn on the swing timer in Edit Mode (Show Swing Timer) and set its
+  Visibility to Always or In Combat. SwingHider keeps your Edit Mode position,
+  size and opacity.
+- Source and issues: https://github.com/mike-levenick/swinghider

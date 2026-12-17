@@ -52,3 +52,9 @@ ln -s "$(pwd)/SwingHider" "/Applications/World of Warcraft/_forever_/Interface/A
 
 Fully restart the game once (new addon folders are only discovered at launch).
 After that, `/reload` picks up Lua changes.
+
+## Releasing
+
+Push a `vX.Y.Z` tag on `main`; `.github/workflows/release.yml` builds the zip,
+creates a GitHub release and uploads to CurseForge. Full steps, including the
+one-time CurseForge setup: [docs/notes/curseforge-release.md](docs/notes/curseforge-release.md).
