@@ -44,7 +44,7 @@ local BACKGROUND = { 0.10, 0.08, 0.06, 0.9 }
 local MANA_BLUE = { 0.18, 0.44, 0.85 }   -- close to the stock mana bar
 local SLATE = { 0.33, 0.37, 0.43 }
 local GOLD = { 1.00, 0.82, 0.00 }        -- GameFontNormal's gold
-local NOTCH = { 0.95, 0.75, 0.25 }
+local NOTCH = { 0.85, 0.72, 0.40, 0.55 }   -- muted gold, half see-through
 local SOFT_RED = { 1.00, 0.38, 0.32 }
 
 -- fill = bar color, text = label color. The "touch" label is set in
@@ -159,8 +159,8 @@ local function Build()
     for _, key in ipairs({ "rejuv", "touch", "both" }) do
         local tick = bar:CreateTexture(nil, "OVERLAY")
         tick:SetTexture(WHITE)
-        tick:SetSize(2, HEIGHT)   -- exactly the bar's height, so it stays inside the frame
-        tick:SetVertexColor(NOTCH[1], NOTCH[2], NOTCH[3], 0.9)
+        tick:SetSize(1, HEIGHT - 4)   -- thin, and short of the bar's top and bottom edges
+        tick:SetVertexColor(NOTCH[1], NOTCH[2], NOTCH[3], NOTCH[4])
         tick:Hide()
         ticks[key] = tick
     end
