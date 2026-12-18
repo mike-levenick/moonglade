@@ -1,7 +1,7 @@
 # Releasing SwingHider to CurseForge
 
 How it works: pushing a tag like `v1.2.0` runs `.github/workflows/release.yml`,
-which uses BigWigsMods/packager to build `SwingHider-v1.2.0.zip`, create a
+which uses BigWigsMods/packager to build `SwingHider-v1.2.0-forever.zip`, create a
 GitHub release, and upload the zip to CurseForge. The TOC's `## Interface: 16001`
 tells the packager it's a WoW Forever addon, so CurseForge tags it with the
 Forever game version automatically.
@@ -13,10 +13,10 @@ into the GitHub secret (step 4).
 
 - ✅ **Release setup in the repo**: packager config (`.pkgmeta`), `CHANGELOG.md`,
   release workflow, version token in the TOC.
-- ⏳ **1. Dry run the build.** Claude runs it (GitHub: Actions → Release → Run
-  workflow) and checks the zip: a single `SwingHider/` folder holding the TOC,
-  both Lua files, `LICENSE` and `CHANGELOG.md`.
-- ⏸ **2. Create the CurseForge project** (you, in a browser):
+- ✅ **1. Dry run the build** (GitHub: Actions → Release → Run workflow). The
+  zip is a single `SwingHider/` folder with the TOC, both Lua files, `LICENSE`
+  and `CHANGELOG.md`, and the packager detected WoW Forever 1.60.1.
+- ⏳ **2. Create the CurseForge project** (you, in a browser):
   1. Go to https://authors.curseforge.com and sign in.
   2. Create a new project: game **World of Warcraft**, class **Addons**.
   3. Name: **SwingHider** (pick another if it's taken, and tell Claude).

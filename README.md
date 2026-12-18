@@ -26,6 +26,23 @@ bars always show so you can still move them.
 - `/swinghider` (or `/swh`) lists every form's mode and prints what the addon
   sees: form, combat, the fun bar, and each of the three built-in bars.
 
+## Mana HUD
+
+While you're in a form that costs mana (Cat, Bear and so on), a small mana bar
+shows whether you can drop out, heal, and shift straight back:
+
+- **green**: enough for Rejuvenation + the form
+- **blue**: enough for Healing Touch + the form
+- **purple**: enough for both + the form
+- **grey**: not enough for either
+
+Tick marks on the bar show where each color starts. Costs come from the game,
+so they follow your spell ranks and talents. It ignores mana regen, so it errs
+on the safe side.
+
+- `/swh hud` turns it on or off (on by default).
+- `/swh hud move` lets you drag it (out of combat); `/swh hud reset` puts it back.
+
 ## Fun mode
 
 On every swing you get a rainbow bar with an uneven border, your form's icon

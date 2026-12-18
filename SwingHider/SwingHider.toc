@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: SwingHider
-## Notes: Druid: per form, show the built-in swing timer, hide it, or use a ridiculous one.
+## Notes: Druid: per-form swing timer (show, hide, or ridiculous), plus a mana HUD for dropping out to heal.
 ## Author: mlev
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
@@ -8,3 +8,4 @@
 
 SwingHider.lua
 Fun.lua
+Hud.lua

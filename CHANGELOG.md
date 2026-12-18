@@ -11,4 +11,7 @@ First public release.
 - Fun mode: a deliberately ridiculous swing timer with rainbow colors, a
   spinning form icon, confetti, pop-up words, shaking, a screen flash and alert
   sounds. `/swh preview` demos it, `/swh move` lets you drag it.
+- Mana HUD: in Cat, Bear and other forms, a small mana bar shows whether you
+  can drop out, heal and shift back: green for Rejuvenation, blue for Healing
+  Touch, purple for both. `/swh hud` toggles it, `/swh hud move` drags it.
 - Works with Edit Mode: your swing timer's position, size and opacity are kept.
