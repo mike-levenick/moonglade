@@ -10,6 +10,14 @@
 -- rank you know, and talents like Natural Shapeshifter are already applied).
 -- It doesn't count mana regen, so it errs on the safe side.
 --
+-- In combat the client hands addons your current mana as a "secret value": it
+-- can be displayed but not compared. So the tier isn't worked out in Lua.
+-- Instead the thresholds (from spell costs and max mana, which aren't secret)
+-- go into curves, and the game evaluates them against your mana with
+-- UnitPowerPercent: one color curve for the bar, and one 0/1 curve per label
+-- for its alpha, so only the matching label shows. The bar and widgets all
+-- accept secret values. Out of combat the same path works with plain numbers.
+--
 -- /swh hud toggles it, /swh hud move drags it (out of combat), /swh hud reset
 -- puts it back. Like the fun bar, it only takes the mouse while being moved.
 
@@ -32,9 +40,13 @@ local TIERS = {
 }
 local REJUV, TOUCH = "Rejuvenation", "Healing Touch"
 
-local root, bar, label, ticks
+local TIER_ORDER = { "none", "rejuv", "touch", "both" }
+
+local root, bar, ticks, moveLabel
+local labels = {}
 local moving, dragging = false, false
 local lastTier = "hidden"
+local colorCurve, alphaCurves, curveKey
 
 local function IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value)
@@ -123,8 +135,69 @@ local function Build()
         ticks[key] = tick
     end
 
-    label = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    label:SetPoint("BOTTOM", root, "TOP", 0, 3)
+    -- One label per tier in the same spot; curves set which one is visible.
+    for _, key in ipairs(TIER_ORDER) do
+        local tier = TIERS[key]
+        local fs = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs:SetPoint("BOTTOM", root, "TOP", 0, 3)
+        fs:SetText(tier.label)
+        fs:SetTextColor(tier.r, tier.g, tier.b)
+        fs:SetAlpha(0)
+        labels[key] = fs
+    end
+
+    moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 20)
+    moveLabel:SetText("Mana HUD: drag me, /swh hud move to lock")
+    moveLabel:Hide()
+end
+
+local function TierAt(mana, needRejuv, needTouch, needBoth)
+    if needBoth and mana >= needBoth then return "both" end
+    if needTouch and mana >= needTouch then return "touch" end
+    if needRejuv and mana >= needRejuv then return "rejuv" end
+    return "none"
+end
+
+-- Rebuild the curves when max mana or any cost changes. Each tier's range is a
+-- pair of points (start, just before the next start) on a linear curve, so the
+-- value is flat inside a range and jumps at each threshold.
+local function UpdateCurves(maxMana, needRejuv, needTouch, needBoth)
+    local key = table.concat({ maxMana, needRejuv or "-", needTouch or "-", needBoth or "-" }, ":")
+    if key == curveKey then return end
+    curveKey = key
+
+    local step = 0.25 / maxMana   -- a quarter mana: tiers switch between whole mana values
+    local raw = { 0 }
+    for _, need in ipairs({ needRejuv or false, needTouch or false, needBoth or false }) do
+        if need and need > 0 and need <= maxMana then raw[#raw + 1] = need / maxMana end
+    end
+    table.sort(raw)
+    local starts = {}
+    for _, x in ipairs(raw) do
+        if #starts == 0 or x - starts[#starts] > step * 2 then starts[#starts + 1] = x end
+    end
+
+    colorCurve = C_CurveUtil.CreateColorCurve()
+    colorCurve:SetType(Enum.LuaCurveType.Linear)
+    alphaCurves = {}
+    for _, tierKey in ipairs(TIER_ORDER) do
+        alphaCurves[tierKey] = C_CurveUtil.CreateCurve()
+        alphaCurves[tierKey]:SetType(Enum.LuaCurveType.Linear)
+    end
+
+    for i, x in ipairs(starts) do
+        local endX = starts[i + 1] and (starts[i + 1] - step) or 1
+        local tierKey = TierAt(x * maxMana + 0.5, needRejuv, needTouch, needBoth)
+        local tier = TIERS[tierKey]
+        local color = CreateColor(tier.r, tier.g, tier.b, 1)
+        for _, px in ipairs(endX > x and { x, endX } or { x }) do
+            colorCurve:AddPoint(px, color)
+            for _, k in ipairs(TIER_ORDER) do
+                alphaCurves[k]:AddPoint(px, k == tierKey and 1 or 0)
+            end
+        end
+    end
 end
 
 local function PlaceTick(tick, needed, maxMana)
@@ -148,14 +221,16 @@ local function Update()
         return
     end
     root:Show()
+    moveLabel:SetShown(moving)
 
-    local mana, maxMana = UnitPower("player", MANA), UnitPowerMax("player", MANA)
-    if IsSecret(mana) or IsSecret(maxMana) or not maxMana or maxMana <= 0 then
+    local maxMana = UnitPowerMax("player", MANA)
+    if IsSecret(maxMana) or not maxMana or maxMana <= 0
+            or not (C_CurveUtil and UnitPowerPercent and CreateColor) then
+        -- Never expected for the player's own max mana; show nothing rather than guess.
         bar:SetValue(0)
-        label:SetText("?")
-        lastTier = "unknown"
-        label:SetTextColor(TIERS.none.r, TIERS.none.g, TIERS.none.b)
+        for _, fs in pairs(labels) do fs:SetAlpha(0) end
         for _, tick in pairs(ticks) do tick:Hide() end
+        lastTier = "unknown"
         return
     end
 
@@ -163,19 +238,17 @@ local function Update()
     local needRejuv = rejuv and rejuv + formCost
     local needTouch = touch and touch + formCost
     local needBoth = rejuv and touch and rejuv + touch + formCost
+    UpdateCurves(maxMana, needRejuv, needTouch, needBoth)
 
-    local tier
-    if needBoth and mana >= needBoth then tier = "both"
-    elseif needTouch and mana >= needTouch then tier = "touch"
-    elseif needRejuv and mana >= needRejuv then tier = "rejuv"
-    else tier = "none" end
-
-    lastTier = tier
-    local color = TIERS[tier]
-    bar:SetValue(mana / maxMana)
-    bar:SetStatusBarColor(color.r, color.g, color.b)
-    label:SetText(moving and "Mana HUD: drag me, /swh hud move to lock" or color.label)
-    label:SetTextColor(color.r, color.g, color.b)
+    -- These may be secret in combat; the widgets accept them as-is.
+    local mana = UnitPower("player", MANA)
+    bar:SetMinMaxValues(0, maxMana)
+    bar:SetValue(mana)
+    bar:SetStatusBarColor(UnitPowerPercent("player", MANA, false, colorCurve):GetRGBA())
+    for _, key in ipairs(TIER_ORDER) do
+        labels[key]:SetAlpha(UnitPowerPercent("player", MANA, false, alphaCurves[key]))
+    end
+    lastTier = IsSecret(mana) and "secret" or TierAt(mana, needRejuv, needTouch, needBoth)
 
     PlaceTick(ticks.rejuv, needRejuv, maxMana)
     PlaceTick(ticks.touch, needTouch, maxMana)
