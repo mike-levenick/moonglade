@@ -19,7 +19,11 @@
 -- accept secret values. Out of combat the same path works with plain numbers.
 --
 -- /swh hud toggles it, /swh hud move drags it (out of combat), /swh hud reset
--- puts it back. Like the fun bar, it only takes the mouse while being moved.
+-- puts it back, /swh hud scale N resizes it. Like the fun bar, it only takes
+-- the mouse while being moved.
+--
+-- Looks: sized like the stock player mana bar (124x10) in a rounded bronze
+-- frame, label underneath, so it sits naturally under the player frame.
 
 local _, ns = ...
 local _, playerClass = UnitClass("player")
@@ -27,9 +31,14 @@ if playerClass ~= "DRUID" then return end
 
 local MANA = (Enum and Enum.PowerType and Enum.PowerType.Mana) or 0
 local DEFAULT_X, DEFAULT_Y = 0, -170
-local WIDTH, HEIGHT = 170, 14
+local WIDTH, HEIGHT = 124, 10      -- the bar itself; same as the stock player mana bar
+local INSET = 3                    -- frame thickness around the bar
+local MIN_SCALE, MAX_SCALE = 0.5, 3
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local BAR_TEXTURE = "Interface\\TargetingFrame\\UI-StatusBar"
+local BORDER = "Interface\\Tooltips\\UI-Tooltip-Border"
+local BRONZE = { 0.80, 0.52, 0.22 }
+local BACKGROUND = { 0.10, 0.08, 0.06, 0.9 }
 
 -- Item-quality colors: uncommon, rare, epic.
 local TIERS = {
@@ -96,14 +105,23 @@ local function BaseOffset()
     return DEFAULT_X, DEFAULT_Y
 end
 
+local function Scale()
+    return Settings() and Settings().scale or 1
+end
+
+-- Positions are saved in screen (UIParent) units; SetPoint offsets are in the
+-- frame's own scale, so divide.
 local function PlaceAtBase()
+    local x, y = BaseOffset()
+    local scale = Scale()
+    root:SetScale(scale)
     root:ClearAllPoints()
-    root:SetPoint("CENTER", UIParent, "CENTER", BaseOffset())
+    root:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 end
 
 local function Build()
-    root = CreateFrame("Frame", "SwingHiderManaHud", UIParent)
-    root:SetSize(WIDTH, HEIGHT)
+    root = CreateFrame("Frame", "SwingHiderManaHud", UIParent, "BackdropTemplate")
+    root:SetSize(WIDTH + INSET * 2, HEIGHT + INSET * 2)
     root:SetFrameStrata("MEDIUM")
     root:EnableMouse(false)
     root:SetMovable(true)
@@ -112,14 +130,19 @@ local function Build()
     root:Hide()
     PlaceAtBase()
 
-    local bg = root:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetTexture(WHITE)
-    bg:SetVertexColor(0, 0, 0, 0.6)
+    -- Rounded bronze frame and dark background, like the stock bars.
+    if root.SetBackdrop then
+        root:SetBackdrop({
+            bgFile = WHITE, edgeFile = BORDER, edgeSize = 8,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        root:SetBackdropColor(BACKGROUND[1], BACKGROUND[2], BACKGROUND[3], BACKGROUND[4])
+        root:SetBackdropBorderColor(BRONZE[1], BRONZE[2], BRONZE[3])
+    end
 
     bar = CreateFrame("StatusBar", nil, root)
-    bar:SetPoint("TOPLEFT", 1, -1)
-    bar:SetPoint("BOTTOMRIGHT", -1, 1)
+    bar:SetPoint("TOPLEFT", INSET, -INSET)
+    bar:SetPoint("BOTTOMRIGHT", -INSET, INSET)
     bar:SetStatusBarTexture(BAR_TEXTURE)
     bar:SetMinMaxValues(0, 1)
 
@@ -128,7 +151,7 @@ local function Build()
     for _, key in ipairs({ "rejuv", "touch", "both" }) do
         local tick = bar:CreateTexture(nil, "OVERLAY")
         tick:SetTexture(WHITE)
-        tick:SetSize(2, HEIGHT + 6)
+        tick:SetSize(2, HEIGHT)   -- exactly the bar's height, so it stays inside the frame
         local tier = TIERS[key]
         tick:SetVertexColor(tier.r, tier.g, tier.b)
         tick:Hide()
@@ -138,16 +161,16 @@ local function Build()
     -- One label per tier in the same spot; curves set which one is visible.
     for _, key in ipairs(TIER_ORDER) do
         local tier = TIERS[key]
-        local fs = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        fs:SetPoint("BOTTOM", root, "TOP", 0, 3)
+        local fs = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        fs:SetPoint("TOP", root, "BOTTOM", 0, -1)
         fs:SetText(tier.label)
         fs:SetTextColor(tier.r, tier.g, tier.b)
         fs:SetAlpha(0)
         labels[key] = fs
     end
 
-    moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 20)
+    moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 2)
     moveLabel:SetText("Mana HUD: drag me, /swh hud move to lock")
     moveLabel:Hide()
 end
@@ -206,7 +229,7 @@ local function PlaceTick(tick, needed, maxMana)
         return
     end
     tick:ClearAllPoints()
-    tick:SetPoint("CENTER", bar, "LEFT", (needed / maxMana) * bar:GetWidth(), 0)
+    tick:SetPoint("CENTER", bar, "LEFT", (needed / maxMana) * WIDTH, 0)
     tick:Show()
 end
 
@@ -262,7 +285,8 @@ local function SavePosition()
     local cx, cy = root:GetCenter()
     local ux, uy = UIParent:GetCenter()
     if not (cx and ux) then return end
-    Settings().pos = { x = math.floor(cx - ux + 0.5), y = math.floor(cy - uy + 0.5) }
+    local scale = root:GetScale()
+    Settings().pos = { x = math.floor(cx * scale - ux + 0.5), y = math.floor(cy * scale - uy + 0.5) }
     PlaceAtBase()
 end
 
@@ -306,10 +330,22 @@ events:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
 events:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player")
 
--- /swh hud [move|reset|on|off]
+-- /swh hud [move|reset|on|off|scale N]
 function ns.HudCommand(arg)
     local settings = Settings()
     if not settings then return end
+    local scaleArg = arg:match("^scale%s*(.*)$")
+    if scaleArg then
+        local n = tonumber(scaleArg)
+        if not n then
+            print(("SwingHider: mana HUD scale is %.2f. Use /swh hud scale 1.2 (%.1f to %.1f)."):format(Scale(), MIN_SCALE, MAX_SCALE))
+            return
+        end
+        settings.scale = math.max(MIN_SCALE, math.min(MAX_SCALE, n))
+        PlaceAtBase()
+        print(("SwingHider: mana HUD scale set to %.2f."):format(settings.scale))
+        return
+    end
     if arg == "move" then
         if moving then
             SetMoving(false)
@@ -322,9 +358,9 @@ function ns.HudCommand(arg)
         end
         return
     elseif arg == "reset" then
-        settings.pos = nil
+        settings.pos, settings.scale = nil, nil
         PlaceAtBase()
-        print("SwingHider: mana HUD is back in its default spot.")
+        print("SwingHider: mana HUD is back in its default spot and size.")
         return
     elseif arg == "on" then
         settings.enabled = true
@@ -339,7 +375,7 @@ end
 
 function ns.HudStatus()
     local x, y = BaseOffset()
-    return ("tier=%s enabled=%s shown=%s formCost=%s rejuv=%s touch=%s pos=%d,%d"):format(
+    return ("tier=%s enabled=%s shown=%s formCost=%s rejuv=%s touch=%s pos=%d,%d scale=%.2f"):format(
         lastTier, tostring(not (Settings() and Settings().enabled == false)), tostring(root:IsShown()),
-        tostring(FormCost()), tostring(KnownCost(REJUV)), tostring(KnownCost(TOUCH)), x, y)
+        tostring(FormCost()), tostring(KnownCost(REJUV)), tostring(KnownCost(TOUCH)), x, y, Scale())
 end

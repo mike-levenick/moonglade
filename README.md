@@ -41,7 +41,12 @@ so they follow your spell ranks and talents. It ignores mana regen, so it errs
 on the safe side.
 
 - `/swh hud` turns it on or off (on by default).
-- `/swh hud move` lets you drag it (out of combat); `/swh hud reset` puts it back.
+- `/swh hud move` lets you drag it (out of combat); `/swh hud scale 1.2`
+  resizes it (0.5 to 3); `/swh hud reset` puts back its position and size.
+
+It's styled and sized like the stock player mana bar (rounded bronze frame,
+label underneath), so it sits neatly under your player frame. It works in
+combat, when the game hides your exact mana from addons.
 
 ## Fun mode
 
