@@ -1,10 +1,11 @@
 -- Shapeshift mana HUD: while you're in a form that costs mana to enter, shows
 -- whether you have enough mana to drop out, heal, and shift straight back.
 --
---   green   enough for Rejuvenation + the form
---   blue    enough for Healing Touch + the form
---   purple  enough for both + the form
---   grey    not enough for either
+-- The fill stays the stock mana blue and the label (gold, like stock text)
+-- says what you can afford: "Rejuv", "Rejuv or Touch", "Rejuv + Touch". Gold
+-- notches mark where each starts. When you can't afford even Rejuvenation
+-- plus the form, the fill dims to slate and the label says "Stay in form" in
+-- red: the one state that's meant to catch your eye.
 --
 -- Costs come from the game (C_Spell.GetSpellPowerCost by name, so the highest
 -- rank you know, and talents like Natural Shapeshifter are already applied).
@@ -40,12 +41,19 @@ local BORDER = "Interface\\Tooltips\\UI-Tooltip-Border"
 local BRONZE = { 0.80, 0.52, 0.22 }
 local BACKGROUND = { 0.10, 0.08, 0.06, 0.9 }
 
--- Item-quality colors: uncommon, rare, epic.
+local MANA_BLUE = { 0.18, 0.44, 0.85 }   -- close to the stock mana bar
+local SLATE = { 0.33, 0.37, 0.43 }
+local GOLD = { 1.00, 0.82, 0.00 }        -- GameFontNormal's gold
+local NOTCH = { 0.95, 0.75, 0.25 }
+local SOFT_RED = { 1.00, 0.38, 0.32 }
+
+-- fill = bar color, text = label color. The "touch" label is set in
+-- UpdateCurves, since it depends on whether you know Rejuvenation.
 local TIERS = {
-    rejuv = { label = "Rejuv", r = 0.12, g = 1.00, b = 0.00 },
-    touch = { label = "Healing Touch", r = 0.00, g = 0.44, b = 0.87 },
-    both  = { label = "Both", r = 0.64, g = 0.21, b = 0.93 },
-    none  = { label = "No heal", r = 0.45, g = 0.45, b = 0.45 },
+    none  = { label = "Stay in form", fill = SLATE, text = SOFT_RED },
+    rejuv = { label = "Rejuv", fill = MANA_BLUE, text = GOLD },
+    touch = { label = "Healing Touch", fill = MANA_BLUE, text = GOLD },
+    both  = { label = "Rejuv + Touch", fill = MANA_BLUE, text = GOLD },
 }
 local REJUV, TOUCH = "Rejuvenation", "Healing Touch"
 
@@ -152,8 +160,7 @@ local function Build()
         local tick = bar:CreateTexture(nil, "OVERLAY")
         tick:SetTexture(WHITE)
         tick:SetSize(2, HEIGHT)   -- exactly the bar's height, so it stays inside the frame
-        local tier = TIERS[key]
-        tick:SetVertexColor(tier.r, tier.g, tier.b)
+        tick:SetVertexColor(NOTCH[1], NOTCH[2], NOTCH[3], 0.9)
         tick:Hide()
         ticks[key] = tick
     end
@@ -164,7 +171,7 @@ local function Build()
         local fs = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         fs:SetPoint("TOP", root, "BOTTOM", 0, -1)
         fs:SetText(tier.label)
-        fs:SetTextColor(tier.r, tier.g, tier.b)
+        fs:SetTextColor(tier.text[1], tier.text[2], tier.text[3])
         fs:SetAlpha(0)
         labels[key] = fs
     end
@@ -209,11 +216,14 @@ local function UpdateCurves(maxMana, needRejuv, needTouch, needBoth)
         alphaCurves[tierKey]:SetType(Enum.LuaCurveType.Linear)
     end
 
+    -- At the Healing Touch tier you can also afford Rejuvenation, if you know it.
+    labels.touch:SetText((needRejuv and needTouch and needRejuv <= needTouch) and "Rejuv or Touch" or "Healing Touch")
+
     for i, x in ipairs(starts) do
         local endX = starts[i + 1] and (starts[i + 1] - step) or 1
         local tierKey = TierAt(x * maxMana + 0.5, needRejuv, needTouch, needBoth)
-        local tier = TIERS[tierKey]
-        local color = CreateColor(tier.r, tier.g, tier.b, 1)
+        local fill = TIERS[tierKey].fill
+        local color = CreateColor(fill[1], fill[2], fill[3], 1)
         for _, px in ipairs(endX > x and { x, endX } or { x }) do
             colorCurve:AddPoint(px, color)
             for _, k in ipairs(TIER_ORDER) do

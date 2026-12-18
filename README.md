@@ -31,12 +31,13 @@ bars always show so you can still move them.
 While you're in a form that costs mana (Cat, Bear and so on), a small mana bar
 shows whether you can drop out, heal, and shift straight back:
 
-- **green**: enough for Rejuvenation + the form
-- **blue**: enough for Healing Touch + the form
-- **purple**: enough for both + the form
-- **grey**: not enough for either
-
-Tick marks on the bar show where each color starts. Costs come from the game,
+- The bar is your mana, in the stock mana blue. The label underneath says what
+  you can afford and still shift back: **Rejuv**, **Rejuv or Touch**, or
+  **Rejuv + Touch**.
+- Gold notches mark where each of those starts.
+- If you can't afford even Rejuvenation plus the form, the bar dims to slate
+  and the label says **Stay in form** in red.
+ Costs come from the game,
 so they follow your spell ranks and talents. It ignores mana regen, so it errs
 on the safe side.
 

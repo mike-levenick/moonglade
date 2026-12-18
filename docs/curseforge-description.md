@@ -18,8 +18,9 @@ else. SwingHider lets you choose, for each druid form, what it does:
 Out of the box, Bear Form shows the swing timer and every other form hides it.
 
 It also adds a **mana HUD**: in Cat or Bear Form, a small mana bar tells you if
-you can drop out, heal and get back into form, in item-quality colors: green
-for Rejuvenation, blue for Healing Touch, purple for both. No more being stuck
+you can drop out, heal and get back into form: it says "Rejuv", "Rejuv or
+Touch" or "Rejuv + Touch", and dims with "Stay in form" when you can't. It's
+styled like the stock mana bar, so it fits right in. No more being stuck
 in caster form after a heal.
 
 ## Commands
