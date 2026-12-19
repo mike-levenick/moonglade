@@ -26,6 +26,9 @@ more being stuck in caster form after a heal.
 
 ## Commands
 
+Everything is also in the options panel: Esc > Options > AddOns > SwingHider
+(or `/swh settings`).
+
 - `/swh show`, `/swh hide`, `/swh fun` set the mode for the form you're in.
 - Add a form to set a different one: `/swh fun cat`, `/swh show bear`,
   `/swh hide all`. Forms: caster, cat, bear, moonkin, tree, travel, aquatic,

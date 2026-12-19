@@ -17,6 +17,9 @@ bars always show so you can still move them.
 
 ## Use
 
+Everything below is in the options panel: **Esc > Options > AddOns >
+SwingHider**, or type `/swh settings`. The slash commands do the same things.
+
 - Turn the swing timer on in Edit Mode (Show Swing Timer) and set its
   Visibility to **Always** or **In Combat**. *Hidden* stays hidden.
 - `/swh show`, `/swh hide` or `/swh fun` sets the mode for the form you're in.
@@ -52,7 +55,9 @@ This replaces Leatrix Plus's "Show druid power bar"; turn that option off so
 the two bars don't stack.
 
 - `/swh hud` turns it on or off (on by default).
-- `/swh hud text` turns the label on or off (off by default).
+- `/swh hud text` turns the label on or off (off by default). In the options
+  panel you can also put it below the bar instead of on it, and turn off the
+  notches, the dimming, or the mana numbers on hover.
 - `/swh hud float` takes it off the player frame and shows it as its own small
   bar (also used if there's no stock player frame, e.g. with a unit frame
   addon). Then `/swh hud move` drags it (out of combat), `/swh hud scale 1.2`

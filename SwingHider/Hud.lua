@@ -5,17 +5,18 @@
 -- you can't afford even Rejuvenation plus the form, our own bar dims: the one
 -- state that's meant to catch your eye. /swh hud text adds a label saying the
 -- same ("Rejuv", "Rejuv or Touch", "Rejuv + Touch", "Stay in form" in red);
--- it's off by default.
+-- it's off by default. The options panel (Options.lua) also turns notches,
+-- dimming and hover numbers off, and puts the label on or below the bar.
 --
 -- Where it draws (a "host"):
 --   frame  Cat/Bear (power is Energy/Rage): our own mana bar as a third bar on
 --          the player frame, under the power bar, with the stock frame art
 --          that has room for it (the same trick as Leatrix Plus's "Show druid
---          power bar", which this replaces). Label inside the bar; hover it
---          for your mana numbers.
+--          power bar", which this replaces). Hover it for your mana
+--          numbers.
 --   stock  Travel/Aquatic/Moonkin/Tree (power stays mana): notches and label
---          over the stock mana bar. Blizzard's bar isn't recolored. The label
---          steps aside while the game shows its own numbers on that bar.
+--          over the stock mana bar. Blizzard's bar isn't recolored. A label on
+--          the bar steps aside while the game shows its own numbers there.
 --   float  /swh hud float, or no player frame to dock to: the standalone bar
 --          you can drag (/swh hud move) and size (/swh hud scale N).
 --
@@ -195,22 +196,44 @@ local function MakeTicks(parent, height)
     return ticks
 end
 
+local function TextBelow()
+    return Settings() and Settings().textPos == "below"
+end
+
+-- Put a host's labels on its bar or just below it (the textPos setting).
+-- On the bar they use the stock bar-text font; below, the small gold one.
+local function PlaceLabels(host)
+    local below = TextBelow()
+    local font = below and GameFontNormalSmall or TextStatusBarText
+    for _, fs in pairs(host.labels) do
+        fs:ClearAllPoints()
+        if below then
+            fs:SetPoint("TOP", host.belowAnchor, "BOTTOM", 0, host.belowGap)
+        else
+            fs:SetPoint("CENTER", host.tickParent, "CENTER", 0, 0)
+        end
+        if font then fs:SetFontObject(font) end
+    end
+end
+
 -- One label per tier in the same spot, on their own frame above the bar; the
--- curves set which one is visible.
-local function MakeLabels(host, parent, font, place)
+-- curves set which one is visible. belowAnchor/belowGap: where "below the
+-- bar" is for this host.
+local function MakeLabels(host, parent, belowAnchor, belowGap)
     local labelsFrame = CreateFrame("Frame", nil, parent)
     labelsFrame:SetAllPoints(parent)
     labelsFrame:SetFrameLevel(parent:GetFrameLevel() + 3)
     host.labelsFrame, host.labels = labelsFrame, {}
+    host.belowAnchor, host.belowGap = belowAnchor, belowGap
     for _, key in ipairs(TIER_ORDER) do
         local tier = TIERS[key]
-        local fs = labelsFrame:CreateFontString(nil, "OVERLAY", font)
-        place(fs)
+        local fs = labelsFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         fs:SetText(tier.label)
         fs:SetTextColor(tier.text[1], tier.text[2], tier.text[3])
         fs:SetAlpha(0)
         host.labels[key] = fs
     end
+    PlaceLabels(host)
 end
 
 local function BaseOffset()
@@ -263,7 +286,7 @@ local function BuildFloat()
     local host = { frame = root, bar = bar, tickParent = bar, style = "fill" }
     host.ticks = MakeTicks(bar, HEIGHT)
     host.Width = function() return WIDTH end
-    MakeLabels(host, root, "GameFontNormalSmall", function(fs) fs:SetPoint("TOP", root, "BOTTOM", 0, -1) end)
+    MakeLabels(host, root, root, -1)
     hosts.float = host
 
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -305,7 +328,7 @@ local function BuildFrame(manaBar)
     local host = { frame = bar, bar = bar, tickParent = bar, style = "dock" }
     host.ticks = MakeTicks(bar, manaBar:GetHeight() > 0 and manaBar:GetHeight() or HEIGHT)
     host.Width = function() return bar:GetWidth() end
-    MakeLabels(host, bar, "TextStatusBarText", function(fs) fs:SetPoint("CENTER", bar, "CENTER", 0, 0) end)
+    MakeLabels(host, bar, bar, -4)   -- below: clear of the frame art's rim
 
     -- Hover: the label steps aside for your mana numbers. Clicks still go to
     -- the player frame.
@@ -318,12 +341,14 @@ local function BuildFrame(manaBar)
     bar:SetMouseMotionEnabled(true)
     bar:SetMouseClickEnabled(false)
     bar:SetScript("OnEnter", function()
+        if Settings() and Settings().hoverNumbers == false then return end
         hoverFrame = true
         RefreshLabels()
         ShowNumbers(host)
         host.numbers:Show()
     end)
     bar:SetScript("OnLeave", function()
+        if not hoverFrame then return end
         hoverFrame = false
         host.numbers:Hide()
         RefreshLabels()
@@ -341,7 +366,7 @@ local function BuildStock(manaBar)
     local host = { frame = overlay, tickParent = overlay, style = "fill" }
     host.ticks = MakeTicks(overlay, manaBar:GetHeight() > 0 and manaBar:GetHeight() or HEIGHT)
     host.Width = function() return manaBar:GetWidth() end
-    MakeLabels(host, overlay, "TextStatusBarText", function(fs) fs:SetPoint("CENTER", overlay, "CENTER", 0, 0) end)
+    MakeLabels(host, overlay, overlay, -4)
     -- The stock bar shows its numbers on hover (or always, per Status Text).
     manaBar:HookScript("OnEnter", function()
         hoverStock = true
@@ -367,10 +392,11 @@ end
 -- aside for mana numbers: ours on hover, or the game's on the stock bar.
 function RefreshLabels()
     local on = Settings() and Settings().text and true or false
+    local onBar = not TextBelow()
     for key, host in pairs(hosts) do
         local show = on
-        if key == "frame" and hoverFrame then show = false end
-        if key == "stock" and ns.HudStockTextShown() then show = false end
+        if onBar and key == "frame" and hoverFrame then show = false end
+        if onBar and key == "stock" and ns.HudStockTextShown() then show = false end
         host.labelsFrame:SetShown(show)
     end
 end
@@ -393,7 +419,8 @@ local function UpdateCurves(maxMana, needRejuv, needTouch, needBoth)
     -- At the Healing Touch tier you can also afford Rejuvenation, if you know it.
     SetTouchLabel((needRejuv and needTouch and needRejuv <= needTouch) and "Rejuv or Touch" or "Healing Touch")
 
-    local key = table.concat({ maxMana, needRejuv or "-", needTouch or "-", needBoth or "-" }, ":")
+    local dim = Settings().dim ~= false
+    local key = table.concat({ maxMana, needRejuv or "-", needTouch or "-", needBoth or "-", tostring(dim) }, ":")
     if key == curveKey then return end
     curveKey = key
 
@@ -424,7 +451,8 @@ local function UpdateCurves(maxMana, needRejuv, needTouch, needBoth)
         local tier = TierAt(x * maxMana + 0.5, needRejuv, needTouch, needBoth)
         for _, px in ipairs(endX > x and { x, endX } or { x }) do
             for style, curve in pairs(colorCurves) do
-                local c = TIERS[tier][style]
+                -- With dimming off, "can't shift back" keeps the normal fill.
+                local c = TIERS[(tier == "none" and not dim) and "rejuv" or tier][style]
                 curve:AddPoint(px, CreateColor(c[1], c[2], c[3], 1))
             end
             for _, k in ipairs(TIER_ORDER) do
@@ -436,7 +464,7 @@ end
 
 local function PlaceTick(host, key, needed, maxMana)
     local tick = host.ticks[key]
-    if not needed or needed > maxMana then
+    if not needed or needed > maxMana or Settings().ticks == false then
         tick:Hide()
         return
     end
@@ -549,6 +577,14 @@ if hooksecurefunc and PlayerFrame_ToPlayerArt then
     end)
 end
 
+-- Re-read every HUD setting (the options panel calls this after a change).
+function ns.HudRefresh()
+    if not Settings() then return end
+    PlaceAtBase()
+    for _, host in pairs(hosts) do PlaceLabels(host) end
+    Update()
+end
+
 -- Called from SwingHider.lua once saved settings are loaded.
 function ns.HudLoaded()
     ns.db.hud = ns.db.hud or {}
@@ -588,7 +624,13 @@ events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
 events:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player")
 
 -- /swh hud [move|reset|on|off|float|text [on|off]|scale N]
+local HudCommand
 function ns.HudCommand(arg)
+    HudCommand(arg)
+    if ns.NotifySettings then ns.NotifySettings() end
+end
+
+function HudCommand(arg)
     local settings = Settings()
     if not settings then return end
     local scaleArg = arg:match("^scale%s*(.*)$")

@@ -78,6 +78,13 @@ local function ModeFor(key)
     return modes and modes[key] or DEFAULT_MODES[key] or "hide"
 end
 
+-- For the options panel (Options.lua).
+ns.FORMS = FORMS
+ns.ModeFor = ModeFor
+function ns.DefaultMode(key)
+    return DEFAULT_MODES[key] or "hide"
+end
+
 -- The current form's mode: "show", "hide" or "fun". Fun.lua reads this too.
 function ns.CurrentMode()
     return ModeFor(ns.CurrentFormKey())
@@ -129,6 +136,12 @@ end
 local function RefreshAll()
     ApplyAll()
     if ns.FunRefresh then ns.FunRefresh() end
+end
+
+function ns.SetFormMode(key, mode)
+    if not (ns.db and FORM_BY_NAME[key] and MODES[mode]) then return end
+    ns.db.modes[key] = mode
+    RefreshAll()
 end
 
 local function LoadDB()
@@ -202,10 +215,12 @@ local function SetMode(mode, formArg)
         print(("SwingHider: %s set to %s."):format(form.name, MODE_COLORS[mode]))
     end
     RefreshAll()
+    if ns.NotifySettings then ns.NotifySettings() end
 end
 
 local function PrintHelp()
-    print("SwingHider: /swh show | hide | fun [form|all] sets the swing timer for your"
+    print("SwingHider: /swh settings opens the options panel."
+        .. " /swh show | hide | fun [form|all] sets the swing timer for your"
         .. " current form (or the one named). /swh preview: 10 s of fun mode."
         .. " /swh move: drag the fun bar (/swh move reset)."
         .. " /swh hud: mana HUD on/off (/swh hud text: labels; /swh hud float: its own bar, then /swh hud move). /swh: status.")
@@ -218,6 +233,9 @@ SlashCmdList.SWINGHIDER = function(msg)
     local cmd, arg = strlower(strtrim(msg or "")):match("^(%S*)%s*(.-)$")
     if MODES[cmd] then
         SetMode(cmd, arg)
+        return
+    elseif cmd == "settings" or cmd == "options" or cmd == "config" then
+        if ns.OpenSettings then ns.OpenSettings() end
         return
     elseif cmd == "preview" then
         if ns.PreviewFun then ns.PreviewFun() end
