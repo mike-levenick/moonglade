@@ -149,6 +149,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         if arg1 == addonName then
             LoadDB()
+            if ns.HudLoaded then ns.HudLoaded() end
             RefreshAll()
         elseif arg1 == "Blizzard_SwingTimer" then
             Setup()
@@ -206,7 +207,8 @@ end
 local function PrintHelp()
     print("SwingHider: /swh show | hide | fun [form|all] sets the swing timer for your"
         .. " current form (or the one named). /swh preview: 10 s of fun mode."
-        .. " /swh move: drag the fun bar (/swh move reset). /swh: status.")
+        .. " /swh move: drag the fun bar (/swh move reset)."
+        .. " /swh hud: mana HUD on/off (/swh hud text: labels; /swh hud float: its own bar, then /swh hud move). /swh: status.")
 end
 
 -- /swinghider (or /swh): status. See PrintHelp for the rest.
@@ -223,6 +225,9 @@ SlashCmdList.SWINGHIDER = function(msg)
     elseif cmd == "move" then
         if ns.MoveFun then ns.MoveFun(arg) end
         return
+    elseif cmd == "hud" then
+        if ns.HudCommand then ns.HudCommand(arg) end
+        return
     elseif cmd ~= "" then
         PrintHelp()
         return
@@ -236,6 +241,7 @@ SlashCmdList.SWINGHIDER = function(msg)
         MODE_COLORS[ns.CurrentMode()], tostring(UnitAffectingCombat("player") and true or false)))
     print("  " .. ModeList())
     if ns.FunStatus then print("  fun bar: " .. ns.FunStatus()) end
+    if ns.HudStatus then print("  mana HUD: " .. ns.HudStatus()) end
     for _, name in ipairs(FRAME_NAMES) do
         local frame = _G[name]
         local state = frame and tracked[frame]
