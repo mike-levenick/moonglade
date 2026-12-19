@@ -18,4 +18,8 @@ First public release.
   forms it marks the stock mana bar. `/swh hud` toggles it, `/swh hud text`
   adds a label (off by default), `/swh hud float` gives it its own movable bar
   instead.
+- Options panel (Esc > Options > AddOns > SwingHider, or `/swh settings`):
+  per-form swing timer modes, fun bar preview and position, and every mana HUD
+  option: on/off, player frame or floating, notches, dimming, hover numbers,
+  label on/off and on or below the bar, floating size and position.
 - Works with Edit Mode: your swing timer's position, size and opacity are kept.
