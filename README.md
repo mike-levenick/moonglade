@@ -32,15 +32,17 @@ While you're in a form that costs mana (Cat, Bear and so on), the player frame
 shows whether you can drop out, heal, and shift straight back:
 
 - In Cat and Bear Form, your mana shows as a third bar on the player frame,
-  under your Energy or Rage, the way the stock frame draws an extra bar. The
-  label inside it says what you can afford and still shift back: **Rejuv**,
-  **Rejuv or Touch**, or **Rejuv + Touch**. Hover it for your mana numbers.
+  under your Energy or Rage, the way the stock frame draws an extra bar. Hover
+  it for your mana numbers.
+- Gold notches mark how much mana you need to drop out, cast Rejuvenation,
+  Healing Touch, or both, and shift straight back.
+- If you can't afford even Rejuvenation plus the form, the bar dims.
 - In forms that keep mana as their power (Travel, Aquatic, Moonkin, Tree of
-  Life), the same notches and label go on the stock mana bar. The label steps
-  aside while the game shows its own numbers there.
-- Gold notches mark where each of those starts.
-- If you can't afford even Rejuvenation plus the form, the label says
-  **Stay in form** in red (and the Cat/Bear bar dims).
+  Life), the notches go on the stock mana bar instead.
+- `/swh hud text` adds a label saying what you can afford: **Rejuv**,
+  **Rejuv or Touch**, **Rejuv + Touch**, or **Stay in form** in red. It's off
+  by default. On the stock mana bar it steps aside while the game shows its
+  own numbers there.
 
 Costs come from the game, so they follow your spell ranks and talents. It
 ignores mana regen, so it errs on the safe side. It works in combat, when the
@@ -50,6 +52,7 @@ This replaces Leatrix Plus's "Show druid power bar"; turn that option off so
 the two bars don't stack.
 
 - `/swh hud` turns it on or off (on by default).
+- `/swh hud text` turns the label on or off (off by default).
 - `/swh hud float` takes it off the player frame and shows it as its own small
   bar (also used if there's no stock player frame, e.g. with a unit frame
   addon). Then `/swh hud move` drags it (out of combat), `/swh hud scale 1.2`

@@ -19,9 +19,9 @@ Out of the box, Bear Form shows the swing timer and every other form hides it.
 
 It also adds a **mana HUD**: in Cat or Bear Form, your mana shows as a third
 bar on the player frame, under your Energy or Rage, and tells you if you can
-drop out, heal and get back into form: it says "Rejuv", "Rejuv or Touch" or
-"Rejuv + Touch", and dims with "Stay in form" when you can't. Gold notches mark
-each threshold. It's drawn with the stock frame art, so it fits right in. No
+drop out, heal and get back into form: gold notches mark the mana for Rejuv,
+Healing Touch, or both, and the bar dims when you can't afford any. Want it
+spelled out? `/swh hud text` adds a label ("Rejuv + Touch", "Stay in form"). It's drawn with the stock frame art, so it fits right in. No
 more being stuck in caster form after a heal.
 
 ## Commands
@@ -34,7 +34,8 @@ more being stuck in caster form after a heal.
 - `/swh preview` shows 10 seconds of fun mode, anywhere.
 - `/swh move` lets you drag the fun bar (out of combat). `/swh move reset` puts
   it back.
-- `/swh hud` turns the mana HUD on or off; `/swh hud float` gives it its own
+- `/swh hud` turns the mana HUD on or off; `/swh hud text` adds its label;
+  `/swh hud float` gives it its own
   movable bar (`/swh hud move`) instead of the player frame.
 
 ## Fun mode

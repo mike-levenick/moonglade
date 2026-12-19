@@ -15,6 +15,7 @@ First public release.
   (Rejuvenation, Healing Touch, or both) and shift back, with "Stay in form"
   when you can't. In Cat and Bear it's a third mana bar on the player frame
   (replacing Leatrix Plus's druid power bar); in Travel, Moonkin and other mana
-  forms it marks the stock mana bar. `/swh hud` toggles it, `/swh hud float`
-  gives it its own movable bar instead.
+  forms it marks the stock mana bar. `/swh hud` toggles it, `/swh hud text`
+  adds a label (off by default), `/swh hud float` gives it its own movable bar
+  instead.
 - Works with Edit Mode: your swing timer's position, size and opacity are kept.

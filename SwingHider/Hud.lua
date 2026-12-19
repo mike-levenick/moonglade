@@ -1,10 +1,11 @@
 -- Shapeshift mana HUD: while you're in a form that costs mana to enter, shows
 -- whether you have enough mana to drop out, heal, and shift straight back.
 --
--- The label says what you can afford: "Rejuv", "Rejuv or Touch", "Rejuv +
--- Touch". Gold notches mark where each starts. When you can't afford even
--- Rejuvenation plus the form, the label says "Stay in form" in red (and our
--- own bar dims): the one state that's meant to catch your eye.
+-- Gold notches mark what you can afford: Rejuv, Healing Touch, or both. When
+-- you can't afford even Rejuvenation plus the form, our own bar dims: the one
+-- state that's meant to catch your eye. /swh hud text adds a label saying the
+-- same ("Rejuv", "Rejuv or Touch", "Rejuv + Touch", "Stay in form" in red);
+-- it's off by default.
 --
 -- Where it draws (a "host"):
 --   frame  Cat/Bear (power is Energy/Rage): our own mana bar as a third bar on
@@ -89,6 +90,7 @@ local artOn = false
 local hoverFrame, hoverStock = false, false
 local warnedLeatrix = false
 local colorCurves, alphaCurves, curveKey
+local RefreshLabels   -- defined below the hosts
 
 local function IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value)
@@ -317,14 +319,14 @@ local function BuildFrame(manaBar)
     bar:SetMouseClickEnabled(false)
     bar:SetScript("OnEnter", function()
         hoverFrame = true
-        host.labelsFrame:Hide()
+        RefreshLabels()
         ShowNumbers(host)
         host.numbers:Show()
     end)
     bar:SetScript("OnLeave", function()
         hoverFrame = false
         host.numbers:Hide()
-        host.labelsFrame:Show()
+        RefreshLabels()
     end)
     hosts.frame = host
 end
@@ -343,11 +345,11 @@ local function BuildStock(manaBar)
     -- The stock bar shows its numbers on hover (or always, per Status Text).
     manaBar:HookScript("OnEnter", function()
         hoverStock = true
-        host.labelsFrame:Hide()
+        RefreshLabels()
     end)
     manaBar:HookScript("OnLeave", function()
         hoverStock = false
-        host.labelsFrame:SetShown(not ns.HudStockTextShown())
+        RefreshLabels()
     end)
     hosts.stock = host
 end
@@ -359,6 +361,18 @@ function ns.HudStockTextShown()
     local mode = get and get("statusTextDisplay")
     if not mode then mode = (get and get("statusText") == "1") and "NUMERIC" or "NONE" end
     return mode ~= "NONE"
+end
+
+-- The label shows only with /swh hud text on (off by default), and steps
+-- aside for mana numbers: ours on hover, or the game's on the stock bar.
+function RefreshLabels()
+    local on = Settings() and Settings().text and true or false
+    for key, host in pairs(hosts) do
+        local show = on
+        if key == "frame" and hoverFrame then show = false end
+        if key == "stock" and ns.HudStockTextShown() then show = false end
+        host.labelsFrame:SetShown(show)
+    end
 end
 
 local function TierAt(mana, needRejuv, needTouch, needBoth)
@@ -496,7 +510,7 @@ local function Update()
     lastTier = IsSecret(mana) and "secret" or TierAt(mana, needRejuv, needTouch, needBoth)
 
     if key == "frame" and hoverFrame then ShowNumbers(host) end
-    if key == "stock" then host.labelsFrame:SetShown(not ns.HudStockTextShown()) end
+    RefreshLabels()
 
     PlaceTick(host, "rejuv", needRejuv, maxMana)
     PlaceTick(host, "touch", needTouch, maxMana)
@@ -573,7 +587,7 @@ events:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
 events:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player")
 
--- /swh hud [move|reset|on|off|float|scale N]
+-- /swh hud [move|reset|on|off|float|text [on|off]|scale N]
 function ns.HudCommand(arg)
     local settings = Settings()
     if not settings then return end
@@ -587,6 +601,19 @@ function ns.HudCommand(arg)
         settings.scale = math.max(MIN_SCALE, math.min(MAX_SCALE, n))
         PlaceAtBase()
         print(("SwingHider: floating mana HUD scale set to %.2f."):format(settings.scale))
+        return
+    end
+    local textArg = arg:match("^text%s*(.*)$")
+    if textArg then
+        if textArg == "on" then
+            settings.text = true
+        elseif textArg == "off" then
+            settings.text = nil
+        else
+            settings.text = not settings.text or nil
+        end
+        print(("SwingHider: mana HUD text (Rejuv, Stay in form...) %s."):format(settings.text and "|cff00ff00on|r" or "|cffff0000off|r"))
+        Update()
         return
     end
     if arg == "float" then
@@ -630,8 +657,8 @@ end
 
 function ns.HudStatus()
     local x, y = BaseOffset()
-    return ("tier=%s host=%s enabled=%s float=%s formCost=%s rejuv=%s touch=%s pos=%d,%d scale=%.2f"):format(
+    return ("tier=%s host=%s enabled=%s float=%s text=%s formCost=%s rejuv=%s touch=%s pos=%d,%d scale=%.2f"):format(
         lastTier, tostring(activeHost), tostring(not (Settings() and Settings().enabled == false)),
-        tostring(Settings() and Settings().float or false),
+        tostring(Settings() and Settings().float or false), tostring(Settings() and Settings().text or false),
         tostring(FormCost()), tostring(KnownCost(REJUV)), tostring(KnownCost(TOUCH)), x, y, Scale())
 end
