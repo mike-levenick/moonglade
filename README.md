@@ -28,26 +28,33 @@ bars always show so you can still move them.
 
 ## Mana HUD
 
-While you're in a form that costs mana (Cat, Bear and so on), a small mana bar
+While you're in a form that costs mana (Cat, Bear and so on), the player frame
 shows whether you can drop out, heal, and shift straight back:
 
-- The bar is your mana, in the stock mana blue. The label underneath says what
-  you can afford and still shift back: **Rejuv**, **Rejuv or Touch**, or
-  **Rejuv + Touch**.
+- In Cat and Bear Form, your mana shows as a third bar on the player frame,
+  under your Energy or Rage, the way the stock frame draws an extra bar. The
+  label inside it says what you can afford and still shift back: **Rejuv**,
+  **Rejuv or Touch**, or **Rejuv + Touch**. Hover it for your mana numbers.
+- In forms that keep mana as their power (Travel, Aquatic, Moonkin, Tree of
+  Life), the same notches and label go on the stock mana bar. The label steps
+  aside while the game shows its own numbers there.
 - Gold notches mark where each of those starts.
-- If you can't afford even Rejuvenation plus the form, the bar dims to slate
-  and the label says **Stay in form** in red.
- Costs come from the game,
-so they follow your spell ranks and talents. It ignores mana regen, so it errs
-on the safe side.
+- If you can't afford even Rejuvenation plus the form, the label says
+  **Stay in form** in red (and the Cat/Bear bar dims).
+
+Costs come from the game, so they follow your spell ranks and talents. It
+ignores mana regen, so it errs on the safe side. It works in combat, when the
+game hides your exact mana from addons.
+
+This replaces Leatrix Plus's "Show druid power bar"; turn that option off so
+the two bars don't stack.
 
 - `/swh hud` turns it on or off (on by default).
-- `/swh hud move` lets you drag it (out of combat); `/swh hud scale 1.2`
-  resizes it (0.5 to 3); `/swh hud reset` puts back its position and size.
-
-It's styled and sized like the stock player mana bar (rounded bronze frame,
-label underneath), so it sits neatly under your player frame. It works in
-combat, when the game hides your exact mana from addons.
+- `/swh hud float` takes it off the player frame and shows it as its own small
+  bar (also used if there's no stock player frame, e.g. with a unit frame
+  addon). Then `/swh hud move` drags it (out of combat), `/swh hud scale 1.2`
+  resizes it (0.5 to 3), and `/swh hud reset` puts back its position and size.
+  `/swh hud float` again puts it back on the player frame.
 
 ## Fun mode
 

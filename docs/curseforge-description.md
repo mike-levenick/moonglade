@@ -17,11 +17,12 @@ else. SwingHider lets you choose, for each druid form, what it does:
 
 Out of the box, Bear Form shows the swing timer and every other form hides it.
 
-It also adds a **mana HUD**: in Cat or Bear Form, a small mana bar tells you if
-you can drop out, heal and get back into form: it says "Rejuv", "Rejuv or
-Touch" or "Rejuv + Touch", and dims with "Stay in form" when you can't. It's
-styled like the stock mana bar, so it fits right in. No more being stuck
-in caster form after a heal.
+It also adds a **mana HUD**: in Cat or Bear Form, your mana shows as a third
+bar on the player frame, under your Energy or Rage, and tells you if you can
+drop out, heal and get back into form: it says "Rejuv", "Rejuv or Touch" or
+"Rejuv + Touch", and dims with "Stay in form" when you can't. Gold notches mark
+each threshold. It's drawn with the stock frame art, so it fits right in. No
+more being stuck in caster form after a heal.
 
 ## Commands
 
@@ -33,7 +34,8 @@ in caster form after a heal.
 - `/swh preview` shows 10 seconds of fun mode, anywhere.
 - `/swh move` lets you drag the fun bar (out of combat). `/swh move reset` puts
   it back.
-- `/swh hud` turns the mana HUD on or off; `/swh hud move` drags it.
+- `/swh hud` turns the mana HUD on or off; `/swh hud float` gives it its own
+  movable bar (`/swh hud move`) instead of the player frame.
 
 ## Fun mode
 

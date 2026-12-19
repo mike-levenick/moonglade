@@ -208,7 +208,7 @@ local function PrintHelp()
     print("SwingHider: /swh show | hide | fun [form|all] sets the swing timer for your"
         .. " current form (or the one named). /swh preview: 10 s of fun mode."
         .. " /swh move: drag the fun bar (/swh move reset)."
-        .. " /swh hud: mana HUD on/off (/swh hud move, /swh hud reset). /swh: status.")
+        .. " /swh hud: mana HUD on/off (/swh hud float: its own bar, then /swh hud move). /swh: status.")
 end
 
 -- /swinghider (or /swh): status. See PrintHelp for the rest.
