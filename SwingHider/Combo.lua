@@ -9,8 +9,11 @@
 -- at least i points fills it, fewer leaves it empty (combo points are whole
 -- numbers, so it's never part-filled).
 --
--- Glow: at full combo points every pip glows (the stock combo point glow,
--- pulsing gently). Same trick: each glow is a StatusBar ranged 4..5, so only
+-- Glow: at full combo points every pip gets Blizzard's proc glow, the
+-- sparkling border an action button gets when a spell procs (the same
+-- flipbook art and timing as ActionButtonSpellAlertTemplate's loop). Same
+-- trick: each glow is a StatusBar ranged 4..5 whose fill is that flipbook,
+-- animated in place, so only
 -- a full count lights it.
 --
 -- Settings (ns.db.combo): enabled and glow (off only when false), pos, scale.
@@ -29,8 +32,11 @@ local MIN_SCALE, MAX_SCALE = 0.5, 3
 local EMPTY = "uf-roguecp-bg-dis"      -- unlit socket
 local SOCKET = "uf-roguecp-bg"         -- lit socket, under the gem
 local GEM = "uf-roguecp-icon-red"
-local GLOW = "uf-roguecp-frame-glow"
-local GLOW_SIZE = PIP * 1.6            -- spills a little past the socket
+-- Blizzard's proc glow loop: a 6x5 flipbook of 30 frames, played over one
+-- second, drawn at 1.4x the button it surrounds.
+local GLOW = "UI-HUD-ActionBar-Proc-Loop-Flipbook"
+local GLOW_ROWS, GLOW_COLUMNS, GLOW_FRAMES, GLOW_SECONDS = 6, 5, 30, 1
+local GLOW_SIZE = PIP * 1.4
 
 local root, moveLabel
 local pips = {}
@@ -70,11 +76,11 @@ local function Build()
     root:RegisterForDrag("LeftButton")
     root:Hide()
 
-    -- The glows live on their own layer under the pips, so the pulse fades
-    -- only them.
+    -- The glows sit over the pips, like the proc glow over an action button.
     local glowLayer = CreateFrame("Frame", nil, root)
     glowLayer:SetAllPoints()
-    glowLayer:SetFrameLevel(root:GetFrameLevel())
+    glowLayer:SetFrameLevel(root:GetFrameLevel() + 6)
+    local glowAnims = {}
 
     for i = 1, MAX_POINTS do
         local pip = CreateFrame("Frame", nil, root)
@@ -101,7 +107,6 @@ local function Build()
         gem:SetMinMaxValues(i - 1, i)
         gem:SetValue(0)
 
-        -- Under the pip, so the glow rings it rather than covering the gem.
         local glow = CreateFrame("StatusBar", nil, glowLayer)
         glow:SetPoint("CENTER", pip, "CENTER")
         glow:SetSize(GLOW_SIZE, GLOW_SIZE)
@@ -109,20 +114,33 @@ local function Build()
         glow:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
         glow:SetValue(0)
 
+        -- Run the flipbook on the bar's own fill, so it's only drawn while
+        -- the bar is full.
+        local fill = glow:GetStatusBarTexture()
+        if fill then
+            fill:SetAtlas(GLOW)
+            local loop = glow:CreateAnimationGroup()
+            loop:SetLooping("REPEAT")
+            local flip = loop:CreateAnimation("FlipBook")
+            flip:SetTarget(fill)
+            flip:SetFlipBookRows(GLOW_ROWS)
+            flip:SetFlipBookColumns(GLOW_COLUMNS)
+            flip:SetFlipBookFrames(GLOW_FRAMES)
+            flip:SetFlipBookFrameWidth(0)
+            flip:SetFlipBookFrameHeight(0)
+            flip:SetDuration(GLOW_SECONDS)
+            glowAnims[#glowAnims + 1] = loop
+        end
+
         pips[i] = { socket = socket, gem = gem, glow = glow }
     end
 
-    -- One slow pulse for every glow; they only show while filled. Restarted
-    -- on show, since hiding the frame stops it.
-    local pulse = glowLayer:CreateAnimationGroup()
-    pulse:SetLooping("BOUNCE")
-    local fade = pulse:CreateAnimation("Alpha")
-    fade:SetFromAlpha(1)
-    fade:SetToAlpha(0.45)
-    fade:SetDuration(0.8)
-    fade:SetSmoothing("IN_OUT")
-    glowLayer:SetScript("OnShow", function() pulse:Play() end)
-    root:HookScript("OnShow", function() pulse:Play() end)
+    -- Keep the loops running whenever the counter is up (hiding stops them).
+    local function PlayGlows()
+        for _, loop in ipairs(glowAnims) do loop:Play() end
+    end
+    root:HookScript("OnShow", PlayGlows)
+    PlayGlows()
 
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 4)

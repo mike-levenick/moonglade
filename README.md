@@ -68,7 +68,7 @@ the two bars don't stack.
 
 In Cat Form, while you have something to attack, five small combo point pips
 sit just under your character, in the stock combo point style. At five they
-glow, with a gentle pulse. They work in combat, when the game hides your exact
+get the sparkling proc glow, like an action button when a spell procs. They work in combat, when the game hides your exact
 combo points from addons.
 
 - `/swh cp` turns them on or off (on by default); `/swh cp glow` turns the

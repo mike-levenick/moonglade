@@ -211,7 +211,7 @@ local comboGlow = Proxy("Combo_glow", Settings.VarType.Boolean, "Glow", true,
         ns.ComboRefresh()
     end)
 DependsOn(Settings.CreateCheckbox(category, comboGlow,
-    "Make the combo points glow when you have all five."), comboInit, ComboOn)
+    "At all five combo points, give each one the sparkling proc glow action buttons get."), comboInit, ComboOn)
 
 local comboScale = Proxy("Combo_scale", Settings.VarType.Number, "UI scale", 1,
     function() local c = Combo(); return c and c.scale or 1 end,
