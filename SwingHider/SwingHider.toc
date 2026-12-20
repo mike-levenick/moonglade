@@ -9,4 +9,5 @@
 SwingHider.lua
 Fun.lua
 Hud.lua
+Combo.lua
 Options.lua

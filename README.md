@@ -64,6 +64,19 @@ the two bars don't stack.
   resizes it (0.5 to 3), and `/swh hud reset` puts back its position and size.
   `/swh hud float` again puts it back on the player frame.
 
+## Combo points
+
+In Cat Form, while you have something to attack, five small combo point pips
+sit just under your character, in the stock combo point style. At five they
+glow, with a gentle pulse. They work in combat, when the game hides your exact
+combo points from addons.
+
+- `/swh cp` turns them on or off (on by default); `/swh cp glow` turns the
+  glow on or off (on by default).
+- `/swh cp move` lets you drag them (out of combat); `/swh cp scale 1.2` sets
+  their UI scale (0.5 to 3; 1 is the stock size); `/swh cp reset` puts back
+  their position and scale.
+
 ## Fun mode
 
 On every swing you get a rainbow bar with an uneven border, your form's icon
