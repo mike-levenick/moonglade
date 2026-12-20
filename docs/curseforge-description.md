@@ -24,6 +24,9 @@ Healing Touch, or both, and the bar dims when you can't afford any. Want it
 spelled out? `/swh hud text` adds a label ("Rejuv + Touch", "Stay in form"). It's drawn with the stock frame art, so it fits right in. No
 more being stuck in caster form after a heal.
 
+And a small **combo point counter** right under your character in Cat Form,
+so your eyes can stay on the fight.
+
 ## Commands
 
 Everything is also in the options panel: Esc > Options > AddOns > SwingHider
@@ -40,6 +43,7 @@ Everything is also in the options panel: Esc > Options > AddOns > SwingHider
 - `/swh hud` turns the mana HUD on or off; `/swh hud text` adds its label;
   `/swh hud float` gives it its own
   movable bar (`/swh hud move`) instead of the player frame.
+- `/swh cp` turns the combo point counter on or off; `/swh cp move` drags it.
 
 ## Fun mode
 

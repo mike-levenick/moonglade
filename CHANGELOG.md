@@ -18,6 +18,8 @@ First public release.
   forms it marks the stock mana bar. `/swh hud` toggles it, `/swh hud text`
   adds a label (off by default), `/swh hud float` gives it its own movable bar
   instead.
+- Combo points: five small pips under your character in Cat Form while you
+  have something to attack. `/swh cp` toggles them, `/swh cp move` drags them.
 - Options panel (Esc > Options > AddOns > SwingHider, or `/swh settings`):
   per-form swing timer modes, fun bar preview and position, and every mana HUD
   option: on/off, player frame or floating, notches, dimming, hover numbers,

@@ -163,6 +163,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         if arg1 == addonName then
             LoadDB()
             if ns.HudLoaded then ns.HudLoaded() end
+            if ns.ComboLoaded then ns.ComboLoaded() end
             RefreshAll()
         elseif arg1 == "Blizzard_SwingTimer" then
             Setup()
@@ -223,7 +224,8 @@ local function PrintHelp()
         .. " /swh show | hide | fun [form|all] sets the swing timer for your"
         .. " current form (or the one named). /swh preview: 10 s of fun mode."
         .. " /swh move: drag the fun bar (/swh move reset)."
-        .. " /swh hud: mana HUD on/off (/swh hud text: labels; /swh hud float: its own bar, then /swh hud move). /swh: status.")
+        .. " /swh hud: mana HUD on/off (/swh hud text: labels; /swh hud float: its own bar, then /swh hud move)."
+        .. " /swh cp: combo points on/off (/swh cp move, /swh cp reset). /swh: status.")
 end
 
 -- /swinghider (or /swh): status. See PrintHelp for the rest.
@@ -246,6 +248,9 @@ SlashCmdList.SWINGHIDER = function(msg)
     elseif cmd == "hud" then
         if ns.HudCommand then ns.HudCommand(arg) end
         return
+    elseif cmd == "cp" or cmd == "combo" then
+        if ns.ComboCommand then ns.ComboCommand(arg) end
+        return
     elseif cmd ~= "" then
         PrintHelp()
         return
@@ -260,6 +265,7 @@ SlashCmdList.SWINGHIDER = function(msg)
     print("  " .. ModeList())
     if ns.FunStatus then print("  fun bar: " .. ns.FunStatus()) end
     if ns.HudStatus then print("  mana HUD: " .. ns.HudStatus()) end
+    if ns.ComboStatus then print("  combo points: " .. ns.ComboStatus()) end
     for _, name in ipairs(FRAME_NAMES) do
         local frame = _G[name]
         local state = frame and tracked[frame]

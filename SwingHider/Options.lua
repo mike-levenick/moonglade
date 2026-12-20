@@ -180,6 +180,50 @@ DependsOn(Button("Reset floating bar", "Reset", function() ns.HudCommand("reset"
     "Put the floating bar back in its default spot and size."),
     placementInit, IsEnabled, IsFloating)
 
+------------------------------------------------------------------------------
+-- Combo points
+------------------------------------------------------------------------------
+
+Header("Combo points")
+
+local function Combo()
+    return ns.db and ns.db.combo
+end
+
+local comboOn = Proxy("Combo_enabled", Settings.VarType.Boolean, "Show combo points", true,
+    function() local c = Combo(); return not (c and c.enabled == false) end,
+    function(value)
+        local c = Combo()
+        if not c then return end
+        c.enabled = (not value) and false or nil
+        ns.ComboRefresh()
+    end)
+local comboInit = Settings.CreateCheckbox(category, comboOn,
+    "Five small pips under your character in Cat Form while you have something to attack.")
+local function ComboOn() return comboOn:GetValue() end
+
+local comboScale = Proxy("Combo_scale", Settings.VarType.Number, "Size", 0.8,
+    function() local c = Combo(); return c and c.scale or 0.8 end,
+    function(value)
+        local c = Combo()
+        if not c then return end
+        c.scale = (value ~= 0.8) and value or nil
+        ns.ComboRefresh()
+    end)
+local comboScaleOptions = Settings.CreateSliderOptions(0.5, 3, 0.05)
+if MinimalSliderWithSteppersMixin and MinimalSliderWithSteppersMixin.Label then
+    comboScaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
+        function(value) return ("%.2f"):format(value) end)
+end
+DependsOn(Settings.CreateSlider(category, comboScale, comboScaleOptions, "Size of the combo points."),
+    comboInit, ComboOn)
+DependsOn(Button("Combo point position", "Move", function() ns.ComboCommand("move") end,
+    "Unlock the combo points so you can drag them (out of combat). Press again, or type /swh cp move, to lock them."),
+    comboInit, ComboOn)
+DependsOn(Button("Reset combo points", "Reset", function() ns.ComboCommand("reset") end,
+    "Put the combo points back in their default spot and size."),
+    comboInit, ComboOn)
+
 Settings.RegisterAddOnCategory(category)
 
 function ns.OpenSettings()
