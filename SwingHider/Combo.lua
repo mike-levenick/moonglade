@@ -9,15 +9,23 @@
 -- at least i points fills it, fewer leaves it empty (combo points are whole
 -- numbers, so it's never part-filled).
 --
--- Glow: at full combo points every pip gets Blizzard's proc glow, the
--- sparkling border an action button gets when a spell procs (the same
--- flipbook art and timing as ActionButtonSpellAlertTemplate's loop). Same
--- trick: each glow is a StatusBar ranged 4..5 whose fill is that flipbook,
--- animated in place, so only
--- a full count lights it.
+-- Glow: at full combo points every pip glows. Same trick: each glow is a
+-- StatusBar ranged 4..5, so only a full count lights it. Three styles
+-- (glowStyle):
+--   round   Blizzard's proc glow (the sparkle an action button gets when a
+--           spell procs: ActionButtonSpellAlertTemplate's looping flipbook,
+--           same art and timing), clipped to a circle so it fits a round
+--           pip. The default.
+--   square  the same proc glow, unclipped (it's drawn for square buttons).
+--   ring    the glow retail draws on its round druid combo points, with a
+--           slow pulse. Blizzard only flashes it, so the pulse is ours.
+-- The flipbook runs on the glow bar's own fill texture, which is only drawn
+-- while the bar is full.
 --
--- Settings (ns.db.combo): enabled and glow (off only when false), pos, scale.
--- /swh cp [on|off|glow|move|reset|scale N], or the options panel.
+-- Settings (ns.db.combo): enabled and glow (off only when false), glowStyle,
+-- pos, scale.
+-- /swh cp [on|off|glow [round|square|ring]|move|reset|scale N], or the
+-- options panel.
 
 local _, ns = ...
 local _, playerClass = UnitClass("player")
@@ -37,6 +45,14 @@ local GEM = "uf-roguecp-icon-red"
 local GLOW = "UI-HUD-ActionBar-Proc-Loop-Flipbook"
 local GLOW_ROWS, GLOW_COLUMNS, GLOW_FRAMES, GLOW_SECONDS = 6, 5, 30, 1
 local GLOW_SIZE = PIP * 1.4
+-- "round": a circular mask, a bit smaller than the glow so its square
+-- corners are trimmed off.
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local ROUND_MASK_SIZE = PIP * 1.3
+local RING = "UF-DruidCP-Ring-Glow"
+local RING_SIZE = PIP * 1.5
+local GLOW_STYLES = { round = true, square = true, ring = true }
+local DEFAULT_GLOW_STYLE = "round"
 
 local root, moveLabel
 local pips = {}
@@ -81,6 +97,18 @@ local function Build()
     glowLayer:SetAllPoints()
     glowLayer:SetFrameLevel(root:GetFrameLevel() + 6)
     local glowAnims = {}
+    -- The ring glows get their own layer, so one slow pulse fades them all.
+    local ringLayer = CreateFrame("Frame", nil, root)
+    ringLayer:SetAllPoints()
+    ringLayer:SetFrameLevel(root:GetFrameLevel() + 6)
+    local ringPulse = ringLayer:CreateAnimationGroup()
+    ringPulse:SetLooping("BOUNCE")
+    local fade = ringPulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.4)
+    fade:SetDuration(0.8)
+    fade:SetSmoothing("IN_OUT")
+    glowAnims[#glowAnims + 1] = ringPulse
 
     for i = 1, MAX_POINTS do
         local pip = CreateFrame("Frame", nil, root)
@@ -132,7 +160,20 @@ local function Build()
             glowAnims[#glowAnims + 1] = loop
         end
 
-        pips[i] = { socket = socket, gem = gem, glow = glow }
+        -- For "round": added to or removed from the fill by ApplyGlowStyle.
+        local mask = glow:CreateMaskTexture()
+        mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetSize(ROUND_MASK_SIZE, ROUND_MASK_SIZE)
+        mask:SetPoint("CENTER", glow, "CENTER")
+
+        local ring = CreateFrame("StatusBar", nil, ringLayer)
+        ring:SetPoint("CENTER", pip, "CENTER")
+        ring:SetSize(RING_SIZE, RING_SIZE)
+        ring:SetStatusBarTexture(RING)
+        ring:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
+        ring:SetValue(0)
+
+        pips[i] = { socket = socket, gem = gem, glow = glow, fill = fill, mask = mask, ring = ring }
     end
 
     -- Keep the loops running whenever the counter is up (hiding stops them).
@@ -157,14 +198,28 @@ local function ShouldShow()
     return UnitExists("target") and UnitCanAttack("player", "target") and true or false
 end
 
+local function GlowStyle()
+    local style = Settings() and Settings().glowStyle
+    return GLOW_STYLES[style] and style or DEFAULT_GLOW_STYLE
+end
+
+local maskedStyle   -- whether the masks are on the fills right now
 local function SetPoints(count)
     local glowOn = not (Settings() and Settings().glow == false)
+    local style = GlowStyle()
+    local masked = style == "round"
     for _, pip in ipairs(pips) do
         pip.socket:SetValue(count)
         pip.gem:SetValue(count)
         pip.glow:SetValue(count)
-        pip.glow:SetShown(glowOn)
+        pip.ring:SetValue(count)
+        pip.glow:SetShown(glowOn and style ~= "ring")
+        pip.ring:SetShown(glowOn and style == "ring")
+        if pip.fill and masked ~= maskedStyle then
+            if masked then pip.fill:AddMaskTexture(pip.mask) else pip.fill:RemoveMaskTexture(pip.mask) end
+        end
     end
+    maskedStyle = masked
 end
 
 local function Update()
@@ -258,9 +313,19 @@ local function Command(arg)
         print(("SwingHider: combo point UI scale set to %.2f."):format(settings.scale))
         return
     end
-    if arg == "glow" then
-        if settings.glow == false then settings.glow = nil else settings.glow = false end
-        print(("SwingHider: combo point glow %s."):format(settings.glow == false and "|cffff0000off|r" or "|cff00ff00on|r"))
+    local glowArg = arg:match("^glow%s*(.*)$")
+    if glowArg then
+        if GLOW_STYLES[glowArg] then
+            settings.glowStyle = (glowArg ~= DEFAULT_GLOW_STYLE) and glowArg or nil
+            settings.glow = nil
+            print(("SwingHider: combo point glow style: %s."):format(glowArg))
+        elseif glowArg ~= "" then
+            print("SwingHider: glow styles are round, square and ring, e.g. /swh cp glow ring.")
+            return
+        else
+            if settings.glow == false then settings.glow = nil else settings.glow = false end
+            print(("SwingHider: combo point glow %s."):format(settings.glow == false and "|cffff0000off|r" or "|cff00ff00on|r"))
+        end
         Update()
         return
     end
@@ -291,7 +356,7 @@ local function Command(arg)
     Update()
 end
 
--- /swh cp [on|off|glow|move|reset|scale N]
+-- /swh cp [on|off|glow [round|square|ring]|move|reset|scale N]
 function ns.ComboCommand(arg)
     Command(arg)
     if ns.NotifySettings then ns.NotifySettings() end
@@ -299,7 +364,7 @@ end
 
 function ns.ComboStatus()
     local x, y = BaseOffset()
-    return ("shown=%s enabled=%s glow=%s moving=%s pos=%d,%d scale=%.2f"):format(tostring(root:IsShown()),
+    return ("shown=%s enabled=%s glow=%s style=%s moving=%s pos=%d,%d scale=%.2f"):format(tostring(root:IsShown()),
         tostring(not (Settings() and Settings().enabled == false)),
-        tostring(not (Settings() and Settings().glow == false)), tostring(moving), x, y, Scale())
+        tostring(not (Settings() and Settings().glow == false)), GlowStyle(), tostring(moving), x, y, Scale())
 end

@@ -210,8 +210,24 @@ local comboGlow = Proxy("Combo_glow", Settings.VarType.Boolean, "Glow", true,
         if value then c.glow = nil else c.glow = false end
         ns.ComboRefresh()
     end)
-DependsOn(Settings.CreateCheckbox(category, comboGlow,
-    "At all five combo points, give each one the sparkling proc glow action buttons get."), comboInit, ComboOn)
+local comboGlowInit = Settings.CreateCheckbox(category, comboGlow,
+    "Make the combo points glow when you have all five.")
+DependsOn(comboGlowInit, comboInit, ComboOn)
+
+local comboGlowStyle = Proxy("Combo_glowStyle", Settings.VarType.String, "Glow style", "round",
+    function() local c = Combo(); return c and c.glowStyle or "round" end,
+    function(value)
+        local c = Combo()
+        if not c then return end
+        if value == "round" then c.glowStyle = nil else c.glowStyle = value end
+        ns.ComboRefresh()
+    end)
+DependsOn(Settings.CreateDropdown(category, comboGlowStyle, Choices({
+    { "round", "Proc, rounded", "The sparkle action buttons get when a spell procs, trimmed to a circle." },
+    { "square", "Proc, square", "The same sparkle, as Blizzard draws it (for square buttons)." },
+    { "ring", "Ring", "The round glow retail uses on druid combo points, gently pulsing." },
+}), "How the combo points glow at five. Use the combo point Move button to preview it."),
+    comboGlowInit, ComboOn, function() return comboGlow:GetValue() end)
 
 local comboScale = Proxy("Combo_scale", Settings.VarType.Number, "UI scale", 1,
     function() local c = Combo(); return c and c.scale or 1 end,
