@@ -164,6 +164,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
             LoadDB()
             if ns.HudLoaded then ns.HudLoaded() end
             if ns.ComboLoaded then ns.ComboLoaded() end
+            if ns.AquaticLoaded then ns.AquaticLoaded() end
             RefreshAll()
         elseif arg1 == "Blizzard_SwingTimer" then
             Setup()
@@ -225,7 +226,8 @@ local function PrintHelp()
         .. " current form (or the one named). /swh preview: 10 s of fun mode."
         .. " /swh move: drag the fun bar (/swh move reset)."
         .. " /swh hud: mana HUD on/off (/swh hud text: labels; /swh hud float: its own bar, then /swh hud move)."
-        .. " /swh cp: combo points on/off (/swh cp move, /swh cp reset). /swh: status.")
+        .. " /swh cp: combo points on/off (/swh cp move, /swh cp reset)."
+        .. " /swh swim: Aquatic Form reminder on/off (/swh swim test, /swh swim sound). /swh: status.")
 end
 
 -- /swinghider (or /swh): status. See PrintHelp for the rest.
@@ -251,6 +253,9 @@ SlashCmdList.SWINGHIDER = function(msg)
     elseif cmd == "cp" or cmd == "combo" then
         if ns.ComboCommand then ns.ComboCommand(arg) end
         return
+    elseif cmd == "swim" or cmd == "aquatic" then
+        if ns.AquaticCommand then ns.AquaticCommand(arg) end
+        return
     elseif cmd ~= "" then
         PrintHelp()
         return
@@ -266,6 +271,7 @@ SlashCmdList.SWINGHIDER = function(msg)
     if ns.FunStatus then print("  fun bar: " .. ns.FunStatus()) end
     if ns.HudStatus then print("  mana HUD: " .. ns.HudStatus()) end
     if ns.ComboStatus then print("  combo points: " .. ns.ComboStatus()) end
+    if ns.AquaticStatus then print("  aquatic reminder: " .. ns.AquaticStatus()) end
     for _, name in ipairs(FRAME_NAMES) do
         local frame = _G[name]
         local state = frame and tracked[frame]

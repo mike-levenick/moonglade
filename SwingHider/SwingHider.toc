@@ -10,4 +10,5 @@ SwingHider.lua
 Fun.lua
 Hud.lua
 Combo.lua
+Aquatic.lua
 Options.lua

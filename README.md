@@ -77,6 +77,17 @@ combo points from addons.
   their UI scale (0.5 to 3; 1 is the stock size); `/swh cp reset` puts back
   their position and scale.
 
+## Aquatic Form reminder
+
+Swimming in any other form for a couple of seconds? A popup above your
+character says **Hey dummy, go Aquatic Form!** (with one raid-warning ping). It
+goes away the moment you shift or leave the water. Only once you've learned
+Aquatic Form.
+
+- `/swh swim` turns it on or off (on by default); `/swh swim sound` the ping.
+- `/swh swim test` shows it for five seconds; `/swh swim move` drags it;
+  `/swh swim reset` puts it back.
+
 ## Fun mode
 
 On every swing you get a rainbow bar with an uneven border, your form's icon

@@ -25,7 +25,8 @@ spelled out? `/swh hud text` adds a label ("Rejuv + Touch", "Stay in form"). It'
 more being stuck in caster form after a heal.
 
 And a small **combo point counter** right under your character in Cat Form,
-so your eyes can stay on the fight.
+so your eyes can stay on the fight. And if you forget to shift when you hit
+the water: "Hey dummy, go Aquatic Form!"
 
 ## Commands
 
@@ -44,6 +45,7 @@ Everything is also in the options panel: Esc > Options > AddOns > SwingHider
   `/swh hud float` gives it its own
   movable bar (`/swh hud move`) instead of the player frame.
 - `/swh cp` turns the combo point counter on or off; `/swh cp move` drags it.
+- `/swh swim` turns the Aquatic Form reminder on or off; `/swh swim test` shows it.
 
 ## Fun mode
 

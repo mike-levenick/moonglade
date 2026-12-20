@@ -241,7 +241,7 @@ local function Command(arg)
         return
     end
     if arg == "glow" then
-        settings.glow = settings.glow == false and nil or false
+        if settings.glow == false then settings.glow = nil else settings.glow = false end
         print(("SwingHider: combo point glow %s."):format(settings.glow == false and "|cffff0000off|r" or "|cff00ff00on|r"))
         Update()
         return
@@ -267,7 +267,7 @@ local function Command(arg)
     elseif arg == "off" then
         settings.enabled = false
     else
-        settings.enabled = settings.enabled == false and nil or false
+        if settings.enabled == false then settings.enabled = nil else settings.enabled = false end
     end
     print(("SwingHider: combo points %s."):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r"))
     Update()
