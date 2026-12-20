@@ -22,7 +22,8 @@ First public release.
   have something to attack, glowing at five. `/swh cp` toggles them,
   `/swh cp glow` the glow, `/swh cp move` drags them, `/swh cp scale` sizes them.
 - Aquatic Form reminder: "Hey dummy, go Aquatic Form!" after a couple of
-  seconds of swimming in another form. `/swh swim` toggles it.
+  seconds of swimming in another form; click it to shift. `/swh swim`
+  toggles it.
 - Options panel (Esc > Options > AddOns > SwingHider, or `/swh settings`):
   per-form swing timer modes, fun bar preview and position, and every mana HUD
   option: on/off, player frame or floating, notches, dimming, hover numbers,

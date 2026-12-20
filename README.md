@@ -80,13 +80,13 @@ combo points from addons.
 ## Aquatic Form reminder
 
 Swimming in any other form for a couple of seconds? A popup above your
-character says **Hey dummy, go Aquatic Form!** (with one raid-warning ping). It
-goes away the moment you shift or leave the water. Only once you've learned
-Aquatic Form.
+character says **Hey dummy, go Aquatic Form!** (with one raid-warning ping).
+Click it to shift. It goes away the moment you shift or leave the water, and
+works in combat. Only once you've learned Aquatic Form.
 
 - `/swh swim` turns it on or off (on by default); `/swh swim sound` the ping.
 - `/swh swim test` shows it for five seconds; `/swh swim move` drags it;
-  `/swh swim reset` puts it back.
+  `/swh swim reset` puts it back (all out of combat).
 
 ## Fun mode
 

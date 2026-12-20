@@ -259,12 +259,12 @@ end
 
 local aquaticOn = AquaticFlag("enabled", "Remind me to use Aquatic Form")
 local aquaticInit = Settings.CreateCheckbox(category, aquaticOn,
-    "After a couple of seconds of swimming in any other form: \"Hey dummy, go Aquatic Form!\"")
+    "After a couple of seconds of swimming in any other form: \"Hey dummy, go Aquatic Form!\" Click it to shift.")
 local function AquaticOn() return aquaticOn:GetValue() end
 DependsOn(Settings.CreateCheckbox(category, AquaticFlag("sound", "Sound"),
     "Play one raid-warning ping when the reminder appears."), aquaticInit, AquaticOn)
 DependsOn(Button("Test the reminder", "Test", function() ns.AquaticTest() end,
-    "Show the reminder for five seconds."), aquaticInit, AquaticOn)
+    "Show the reminder for five seconds (out of combat)."), aquaticInit, AquaticOn)
 DependsOn(Button("Reminder position", "Move", function() ns.AquaticCommand("move") end,
     "Unlock the reminder so you can drag it (out of combat). Press again, or type /swh swim move, to lock it."),
     aquaticInit, AquaticOn)
