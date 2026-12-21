@@ -195,7 +195,7 @@ local comboOn = Proxy("Combo_enabled", Settings.VarType.Boolean, "Show combo poi
     function(value)
         local c = Combo()
         if not c then return end
-        c.enabled = (not value) and false or nil
+        if value then c.enabled = nil else c.enabled = false end
         ns.ComboRefresh()
     end)
 local comboInit = Settings.CreateCheckbox(category, comboOn,
@@ -207,11 +207,27 @@ local comboGlow = Proxy("Combo_glow", Settings.VarType.Boolean, "Glow", true,
     function(value)
         local c = Combo()
         if not c then return end
-        c.glow = (not value) and false or nil
+        if value then c.glow = nil else c.glow = false end
         ns.ComboRefresh()
     end)
-DependsOn(Settings.CreateCheckbox(category, comboGlow,
-    "Make the combo points glow when you have all five."), comboInit, ComboOn)
+local comboGlowInit = Settings.CreateCheckbox(category, comboGlow,
+    "Make the combo points glow when you have all five.")
+DependsOn(comboGlowInit, comboInit, ComboOn)
+
+local comboGlowStyle = Proxy("Combo_glowStyle", Settings.VarType.String, "Glow style", "round",
+    function() local c = Combo(); return c and c.glowStyle or "round" end,
+    function(value)
+        local c = Combo()
+        if not c then return end
+        if value == "round" then c.glowStyle = nil else c.glowStyle = value end
+        ns.ComboRefresh()
+    end)
+DependsOn(Settings.CreateDropdown(category, comboGlowStyle, Choices({
+    { "round", "Proc, rounded", "The sparkle action buttons get when a spell procs, trimmed to a circle." },
+    { "square", "Proc, square", "The same sparkle, as Blizzard draws it (for square buttons)." },
+    { "ring", "Ring", "The round glow retail uses on druid combo points, gently pulsing." },
+}), "How the combo points glow at five. Use the combo point Move button to preview it."),
+    comboGlowInit, ComboOn, function() return comboGlow:GetValue() end)
 
 local comboScale = Proxy("Combo_scale", Settings.VarType.Number, "UI scale", 1,
     function() local c = Combo(); return c and c.scale or 1 end,
@@ -234,6 +250,42 @@ DependsOn(Button("Combo point position", "Move", function() ns.ComboCommand("mov
 DependsOn(Button("Reset combo points", "Reset", function() ns.ComboCommand("reset") end,
     "Put the combo points back in their default spot and size."),
     comboInit, ComboOn)
+
+------------------------------------------------------------------------------
+-- Aquatic Form reminder
+------------------------------------------------------------------------------
+
+Header("Aquatic Form reminder")
+
+local function Aquatic()
+    return ns.db and ns.db.aquatic
+end
+
+-- An on-by-default flag stored as false when off, nil when on.
+local function AquaticFlag(key, name)
+    return Proxy("Aquatic_" .. key, Settings.VarType.Boolean, name, true,
+        function() local a = Aquatic(); return not (a and a[key] == false) end,
+        function(value)
+            local a = Aquatic()
+            if not a then return end
+            if value then a[key] = nil else a[key] = false end
+            ns.AquaticRefresh()
+        end)
+end
+
+local aquaticOn = AquaticFlag("enabled", "Remind me to use Aquatic Form")
+local aquaticInit = Settings.CreateCheckbox(category, aquaticOn,
+    "After a couple of seconds of swimming in any other form: \"Hey dummy, go Aquatic Form!\" Click it to shift.")
+local function AquaticOn() return aquaticOn:GetValue() end
+DependsOn(Settings.CreateCheckbox(category, AquaticFlag("sound", "Sound"),
+    "Play one raid-warning ping when the reminder appears."), aquaticInit, AquaticOn)
+DependsOn(Button("Test the reminder", "Test", function() ns.AquaticTest() end,
+    "Show the reminder for five seconds (out of combat)."), aquaticInit, AquaticOn)
+DependsOn(Button("Reminder position", "Move", function() ns.AquaticCommand("move") end,
+    "Unlock the reminder so you can drag it (out of combat). Press again, or type /swh swim move, to lock it."),
+    aquaticInit, AquaticOn)
+DependsOn(Button("Reset reminder position", "Reset", function() ns.AquaticCommand("reset") end,
+    "Put the reminder back in its default spot."), aquaticInit, AquaticOn)
 
 Settings.RegisterAddOnCategory(category)
 

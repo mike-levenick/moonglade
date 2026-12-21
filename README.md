@@ -68,7 +68,9 @@ the two bars don't stack.
 
 In Cat Form, while you have something to attack, five small combo point pips
 sit just under your character, in the stock combo point style. At five they
-glow, with a gentle pulse. They work in combat, when the game hides your exact
+glow: by default with the sparkling proc glow action buttons get, trimmed to a
+circle. `/swh cp glow square` uses it unclipped, `/swh cp glow ring` uses the
+round glow retail draws on druid combo points. They work in combat, when the game hides your exact
 combo points from addons.
 
 - `/swh cp` turns them on or off (on by default); `/swh cp glow` turns the
@@ -76,6 +78,17 @@ combo points from addons.
 - `/swh cp move` lets you drag them (out of combat); `/swh cp scale 1.2` sets
   their UI scale (0.5 to 3; 1 is the stock size); `/swh cp reset` puts back
   their position and scale.
+
+## Aquatic Form reminder
+
+Swimming in any other form for a couple of seconds? A popup above your
+character says **Hey dummy, go Aquatic Form!** (with one raid-warning ping).
+Click it to shift. It goes away the moment you shift or leave the water, and
+works in combat. Only once you've learned Aquatic Form.
+
+- `/swh swim` turns it on or off (on by default); `/swh swim sound` the ping.
+- `/swh swim test` shows it for five seconds; `/swh swim move` drags it;
+  `/swh swim reset` puts it back (all out of combat).
 
 ## Fun mode
 
