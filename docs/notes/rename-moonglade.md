@@ -40,7 +40,10 @@ Status: ✅ done · ⏳ next · ⏸ later
 - Commit the test harness as `tests/smoke.lua` (it loads files in TOC order)
   and run it in CI.
 
-### 3. Carry your settings over (Claude, with the game closed) ⏸
+### 3. Carry your settings over (Claude, with the game closed) ✅
+- Done 2026-12-20. `SwingHider.lua` (and its `.bak`) are left in place.
+- ⏳ You: launch the game, check `/mg` and that your settings came over, then
+  say merge.
 - WoW stores them per addon name:
   `WTF/Account/<account>/SavedVariables/SwingHider.lua`. Copy it to
   `Moonglade.lua` and rename the variable inside to `MoongladeDB`. The game
