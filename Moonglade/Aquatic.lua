@@ -17,7 +17,7 @@
 -- forms or the settings change.
 --
 -- Settings (ns.db.aquatic): enabled and sound (off only when false), pos.
--- /swh swim [on|off|sound|test|move|reset], or the options panel.
+-- /mg swim [on|off|sound|test|move|reset], or the options panel.
 
 local _, ns = ...
 local _, playerClass = UnitClass("player")
@@ -109,7 +109,7 @@ local function SetVisible(on, ping)
 end
 
 local function Build()
-    root = CreateFrame("Button", "SwingHiderAquaticReminder", UIParent, "SecureActionButtonTemplate")
+    root = CreateFrame("Button", "MoongladeAquaticReminder", UIParent, "SecureActionButtonTemplate")
     root:SetFrameStrata("HIGH")
     root:SetAttribute("type", "spell")
     root:SetAttribute("spell", AQUATIC_FORM)
@@ -157,7 +157,7 @@ local function Build()
 
     moveLabel = art:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 4)
-    moveLabel:SetText("Aquatic Form reminder: drag me, /swh swim move to lock")
+    moveLabel:SetText("Aquatic Form reminder: drag me, /mg swim move to lock")
     moveLabel:Hide()
 
     PlaceAtBase()
@@ -229,7 +229,7 @@ root:SetScript("OnDragStop", function()
     if dragging then SavePosition() end
 end)
 
--- Called from SwingHider.lua once saved settings are loaded.
+-- Called from Moonglade.lua once saved settings are loaded.
 function ns.AquaticLoaded()
     ns.db.aquatic = ns.db.aquatic or {}
     PlaceAtBase()
@@ -258,7 +258,7 @@ events:SetScript("OnEvent", function(_, event)
         -- Last moment protected changes are allowed: give visibility back.
         if moving then
             SetMoving(false)
-            print("SwingHider: combat started, Aquatic Form reminder locked where it was.")
+            print("Moonglade: combat started, Aquatic Form reminder locked where it was.")
         elseif testUntil > 0 then
             testUntil = 0
             SetVisible(false)
@@ -282,12 +282,12 @@ local function Command(arg)
     if not settings then return end
     if arg == "sound" then
         if settings.sound == false then settings.sound = nil else settings.sound = false end
-        print(("SwingHider: Aquatic Form reminder sound %s."):format(settings.sound == false and "|cffff0000off|r" or "|cff00ff00on|r"))
+        print(("Moonglade: Aquatic Form reminder sound %s."):format(settings.sound == false and "|cffff0000off|r" or "|cff00ff00on|r"))
         return
     end
     if arg == "test" or arg == "move" or arg == "reset" then
         if InCombat() then
-            print("SwingHider: can't do that with the Aquatic Form reminder in combat. Try again after the fight.")
+            print("Moonglade: can't do that with the Aquatic Form reminder in combat. Try again after the fight.")
             return
         end
     end
@@ -297,16 +297,16 @@ local function Command(arg)
     elseif arg == "move" then
         if moving then
             SetMoving(false)
-            print("SwingHider: Aquatic Form reminder locked. Position saved.")
+            print("Moonglade: Aquatic Form reminder locked. Position saved.")
         else
             SetMoving(true)
-            print("SwingHider: Aquatic Form reminder unlocked. Drag it, then type /swh swim move to lock it.")
+            print("Moonglade: Aquatic Form reminder unlocked. Drag it, then type /mg swim move to lock it.")
         end
         return
     elseif arg == "reset" then
         settings.pos = nil
         PlaceAtBase()
-        print("SwingHider: Aquatic Form reminder is back in its default spot.")
+        print("Moonglade: Aquatic Form reminder is back in its default spot.")
         return
     elseif arg == "on" then
         settings.enabled = nil
@@ -317,12 +317,12 @@ local function Command(arg)
     else
         settings.enabled = false
     end
-    print(("SwingHider: Aquatic Form reminder %s.%s"):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r",
+    print(("Moonglade: Aquatic Form reminder %s.%s"):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r",
         InCombat() and " (takes effect after combat)" or ""))
     ApplyDriver()
 end
 
--- /swh swim [on|off|sound|test|move|reset]
+-- /mg swim [on|off|sound|test|move|reset]
 function ns.AquaticCommand(arg)
     Command(arg)
     if ns.NotifySettings then ns.NotifySettings() end

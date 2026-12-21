@@ -24,6 +24,9 @@ jobs:
             echo "luac5.1 -p $f"
             luac5.1 -p "$f"
             count=$((count + 1))
-          done < <(find SwingHider -name '*.lua' -print0)
+          done < <(find Moonglade -name '*.lua' -print0)
           echo "Checked $count Lua file(s)."
           test "$count" -gt 0
+
+      - name: Smoke test (stubbed WoW API)
+        run: lua5.1 tests/smoke.lua
