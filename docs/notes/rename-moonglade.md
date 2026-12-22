@@ -25,7 +25,8 @@ Status: ✅ done · ⏳ next · ⏸ later
 - PR #9 (Aquatic Form reminder, combo glow styles, toggle fix) merged as
   `b9b2de3`.
 
-### 2. Rename in the code (one PR) ⏳
+### 2. Rename in the code (one PR) ✅
+- Merged as PR #10 (`3b73729`) on 2026-12-21.
 - Folder `SwingHider/` → `Moonglade/`, `SwingHider.toc` → `Moonglade.toc`,
   `## Title: Moonglade`, new `## Notes` ("Druid toolkit: …").
 - Saved settings `SwingHiderDB` → `MoongladeDB`.
@@ -42,8 +43,7 @@ Status: ✅ done · ⏳ next · ⏸ later
 
 ### 3. Carry your settings over (Claude, with the game closed) ✅
 - Done 2026-12-20. `SwingHider.lua` (and its `.bak`) are left in place.
-- ⏳ You: launch the game, check `/mg` and that your settings came over, then
-  say merge.
+- ✅ Checked in game 2026-12-21: `/mg` works and the settings came over.
 - WoW stores them per addon name:
   `WTF/Account/<account>/SavedVariables/SwingHider.lua`. Copy it to
   `Moonglade.lua` and rename the variable inside to `MoongladeDB`. The game
@@ -51,14 +51,15 @@ Status: ✅ done · ⏳ next · ⏸ later
 - Swap the game's addon link: remove `AddOns/SwingHider`, add
   `AddOns/Moonglade` → the repo's `Moonglade/` folder.
 
-### 4. GitHub ⏸
-- Rename the repo `mike-levenick/swinghider` → `mike-levenick/moonglade`
-  (GitHub redirects the old URL) and point the local remote at it.
-- Rename the local folder `~/nosync/swinghider` → `~/nosync/moonglade`, and
+### 4. GitHub ⏳
+- ✅ Repo renamed to `mike-levenick/moonglade` on 2026-12-21 (the old URL
+  redirects; the local remote points at the new one).
+- ⏳ Rename the local folder `~/nosync/swinghider` → `~/nosync/moonglade`, and
   move Claude's notes for this project
   (`~/.claude/projects/-Users-mlev-nosync-swinghider/`) to match. Then
-  restart Claude Code from the new folder. Do this last, after the game link
-  (step 3) is pointed at the new path.
+  restart Claude Code from the new folder. Re-point the game's
+  `AddOns/Moonglade` link at the new path at the same time. Claude does
+  this at the end of a session, since the session runs from that folder.
 
 ### 5. CurseForge and release ⏸ (you)
 - Create the CurseForge project as **Moonglade** (game: WoW Forever), then

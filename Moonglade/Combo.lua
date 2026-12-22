@@ -9,9 +9,9 @@
 -- at least i points fills it, fewer leaves it empty (combo points are whole
 -- numbers, so it's never part-filled).
 --
--- Glow: at full combo points every pip glows. Same trick: each glow is a
--- StatusBar ranged 4..5, so only a full count lights it. Three styles
--- (glowStyle):
+-- Glow: at full combo points every pip glows. Same trick: each glow is
+-- switched by a StatusBar ranged 4..5, so only a full count lights it. Three
+-- styles (glowStyle):
 --   round   Blizzard's proc glow (the sparkle an action button gets when a
 --           spell procs: ActionButtonSpellAlertTemplate's looping flipbook,
 --           same art and timing), clipped to a circle so it fits a round
@@ -19,8 +19,8 @@
 --   square  the same proc glow, unclipped (it's drawn for square buttons).
 --   ring    the glow retail draws on its round druid combo points, with a
 --           slow pulse. Blizzard only flashes it, so the pulse is ours.
--- The flipbook runs on the glow bar's own fill texture, which is only drawn
--- while the bar is full.
+-- The proc glow is a plain texture in a frame clipped to the switch bar's
+-- fill (see Build), because the game ignores masks on a bar's fill texture.
 --
 -- Settings (ns.db.combo): enabled and glow (off only when false), glowStyle,
 -- pos, scale.
@@ -49,6 +49,7 @@ local GLOW_SIZE = PIP * 1.4
 -- corners are trimmed off.
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local ROUND_MASK_SIZE = PIP * 1.3
+local GATE = "Interface\\Buttons\\WHITE8X8"   -- the switch bar's fill, drawn invisible
 local RING = "UF-DruidCP-Ring-Glow"
 local RING_SIZE = PIP * 1.5
 local GLOW_STYLES = { round = true, square = true, ring = true }
@@ -135,36 +136,49 @@ local function Build()
         gem:SetMinMaxValues(i - 1, i)
         gem:SetValue(0)
 
-        local glow = CreateFrame("StatusBar", nil, glowLayer)
-        glow:SetPoint("CENTER", pip, "CENTER")
-        glow:SetSize(GLOW_SIZE, GLOW_SIZE)
-        glow:SetStatusBarTexture(GLOW)
-        glow:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
-        glow:SetValue(0)
+        -- The proc glow. The game ignores masks on a status bar's fill, so
+        -- the flipbook can't be the fill itself (as it once was), or "round"
+        -- couldn't clip it. Instead a status bar ranged 4..5 with an invisible
+        -- fill acts as the switch: a clipping frame spans from the bar's left
+        -- edge to the end of its fill, so it's zero wide below five points and
+        -- the full glow at five. The glow is a plain texture inside it.
+        local gate = CreateFrame("StatusBar", nil, glowLayer)
+        gate:SetPoint("CENTER", pip, "CENTER")
+        gate:SetSize(GLOW_SIZE, GLOW_SIZE)
+        gate:SetStatusBarTexture(GATE)
+        gate:SetStatusBarColor(0, 0, 0, 0)
+        gate:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
+        gate:SetValue(0)
 
-        -- Run the flipbook on the bar's own fill, so it's only drawn while
-        -- the bar is full.
-        local fill = glow:GetStatusBarTexture()
-        if fill then
-            fill:SetAtlas(GLOW)
-            local loop = glow:CreateAnimationGroup()
-            loop:SetLooping("REPEAT")
-            local flip = loop:CreateAnimation("FlipBook")
-            flip:SetTarget(fill)
-            flip:SetFlipBookRows(GLOW_ROWS)
-            flip:SetFlipBookColumns(GLOW_COLUMNS)
-            flip:SetFlipBookFrames(GLOW_FRAMES)
-            flip:SetFlipBookFrameWidth(0)
-            flip:SetFlipBookFrameHeight(0)
-            flip:SetDuration(GLOW_SECONDS)
-            glowAnims[#glowAnims + 1] = loop
-        end
+        local clip = CreateFrame("Frame", nil, gate)
+        clip:SetPoint("TOPLEFT", gate, "TOPLEFT")
+        clip:SetPoint("BOTTOMRIGHT", gate:GetStatusBarTexture(), "BOTTOMRIGHT")
+        clip:SetClipsChildren(true)
 
-        -- For "round": added to or removed from the fill by ApplyGlowStyle.
-        local mask = glow:CreateMaskTexture()
+        -- Anchored by its top left only, so it never stretches with the clip.
+        local art = CreateFrame("Frame", nil, clip)
+        art:SetPoint("TOPLEFT", clip, "TOPLEFT")
+        art:SetSize(GLOW_SIZE, GLOW_SIZE)
+        local glow = art:CreateTexture(nil, "ARTWORK")
+        glow:SetAllPoints()
+        glow:SetAtlas(GLOW)
+        local loop = art:CreateAnimationGroup()
+        loop:SetLooping("REPEAT")
+        local flip = loop:CreateAnimation("FlipBook")
+        flip:SetTarget(glow)
+        flip:SetFlipBookRows(GLOW_ROWS)
+        flip:SetFlipBookColumns(GLOW_COLUMNS)
+        flip:SetFlipBookFrames(GLOW_FRAMES)
+        flip:SetFlipBookFrameWidth(0)
+        flip:SetFlipBookFrameHeight(0)
+        flip:SetDuration(GLOW_SECONDS)
+        glowAnims[#glowAnims + 1] = loop
+
+        -- For "round": added to or removed from the glow by SetPoints.
+        local mask = art:CreateMaskTexture()
         mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         mask:SetSize(ROUND_MASK_SIZE, ROUND_MASK_SIZE)
-        mask:SetPoint("CENTER", glow, "CENTER")
+        mask:SetPoint("CENTER", art, "CENTER")
 
         local ring = CreateFrame("StatusBar", nil, ringLayer)
         ring:SetPoint("CENTER", pip, "CENTER")
@@ -173,7 +187,7 @@ local function Build()
         ring:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
         ring:SetValue(0)
 
-        pips[i] = { socket = socket, gem = gem, glow = glow, fill = fill, mask = mask, ring = ring }
+        pips[i] = { socket = socket, gem = gem, gate = gate, glow = glow, mask = mask, ring = ring }
     end
 
     -- Keep the loops running whenever the counter is up (hiding stops them).
@@ -211,12 +225,12 @@ local function SetPoints(count)
     for _, pip in ipairs(pips) do
         pip.socket:SetValue(count)
         pip.gem:SetValue(count)
-        pip.glow:SetValue(count)
+        pip.gate:SetValue(count)
         pip.ring:SetValue(count)
-        pip.glow:SetShown(glowOn and style ~= "ring")
+        pip.gate:SetShown(glowOn and style ~= "ring")
         pip.ring:SetShown(glowOn and style == "ring")
-        if pip.fill and masked ~= maskedStyle then
-            if masked then pip.fill:AddMaskTexture(pip.mask) else pip.fill:RemoveMaskTexture(pip.mask) end
+        if masked ~= maskedStyle then
+            if masked then pip.glow:AddMaskTexture(pip.mask) else pip.glow:RemoveMaskTexture(pip.mask) end
         end
     end
     maskedStyle = masked

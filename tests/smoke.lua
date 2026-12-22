@@ -33,6 +33,9 @@ local function obj()
     if k=="IsVisible" then return function() return true end end
     if k=="SetAtlas" then return function(self,a) self.atlas=a end end
     if k=="CreateMaskTexture" then return function(self) return obj() end end
+    if k=="AddMaskTexture" then return function(self,m) assert(m) self.mask=m end end
+    if k=="RemoveMaskTexture" then return function(self,m) assert(self.mask==m, "removing a mask that isn't on") self.mask=nil end end
+    if k=="SetClipsChildren" then return function(self,v) self.clips=v end end
     if k=="CreateAnimationGroup" or k=="CreateAnimation" then return function(self) local c=obj(); self.anims=c; return c end end
     if k=="SetStatusBarTexture" then return function(self,t) self.tex=t end end
     if k=="SetMinMaxValues" then return function(self,a,b) self.min, self.max = a, b end end
@@ -342,12 +345,24 @@ _G.UnitCanAttack=function(a,b) return hasTarget and hostile end
 local combo = _G.MoongladeComboPoints; assert(combo, "combo frame")
 local bars = {}
 for _, f in ipairs(frames) do if f.ftype=="StatusBar" and f.parent and f.parent.parent==combo then bars[#bars+1]=f end end
-assert(#bars==20, "5 pips x (socket + gem + proc glow + ring glow), got "..#bars)
+assert(#bars==20, "5 pips x (socket + gem + proc glow switch + ring glow), got "..#bars)
 local glows, rings = {}, {}
 for _, b in ipairs(bars) do
-  if b.tex=="UI-HUD-ActionBar-Proc-Loop-Flipbook" then glows[#glows+1]=b elseif b.tex=="UF-DruidCP-Ring-Glow" then rings[#rings+1]=b end
+  if b.tex=="Interface\\Buttons\\WHITE8X8" then glows[#glows+1]=b elseif b.tex=="UF-DruidCP-Ring-Glow" then rings[#rings+1]=b end
 end
-assert(#glows==5 and #rings==5, "proc + ring glows")
+assert(#glows==5 and #rings==5, "proc glow switches + ring glows")
+-- Each switch holds a clipping frame, holding the plain flipbook texture.
+local procTex = {}
+for _, gate in ipairs(glows) do
+  local clip, art
+  for _, f in ipairs(frames) do if f.parent==gate then clip=f end end
+  for _, f in ipairs(frames) do if f.parent==clip then art=f end end
+  assert(clip and clip.clips==true and art, "glow sits in a clipping frame")
+  local tex = art.kids and art.kids[1]
+  assert(tex and tex.atlas=="UI-HUD-ActionBar-Proc-Loop-Flipbook", "proc glow is a plain texture")
+  procTex[#procTex+1] = tex
+end
+local function allMasked(v) for _, t in ipairs(procTex) do if (t.mask ~= nil) ~= v then return false end end return true end
 for _, g in ipairs(glows) do assert(g.min==4 and g.max==5, "glow ranged 4..5") end
 for _, g in ipairs(rings) do assert(g.min==4 and g.max==5, "ring ranged 4..5") end
 local function allShown(t, v) for _, g in ipairs(t) do if (g.shown and true or false) ~= v then return false end end return true end
@@ -369,11 +384,12 @@ buttons["Combo point position"].click(); assert(not combo.mouse and not combo.sh
 registered.Moonglade_Combo_scale:SetValue(1.2); assert(MoongladeDB.combo.scale==1.2)
 registered.Moonglade_Combo_scale:SetValue(1); assert(MoongladeDB.combo.scale==nil and registered.Moonglade_Combo_scale:GetValue()==1)
 hasTarget=true; fire("PLAYER_TARGET_CHANGED"); assert(combo.shown)
-assert(allShown(glows, true) and allShown(rings, false), "default: rounded proc glow")
+assert(allShown(glows, true) and allShown(rings, false) and allMasked(true), "default: rounded proc glow")
 SlashCmdList.MOONGLADE("cp glow ring"); assert(allShown(glows, false) and allShown(rings, true) and MoongladeDB.combo.glowStyle=="ring" and registered.Moonglade_Combo_glowStyle:GetValue()=="ring", "ring style")
 registered.Moonglade_Combo_glowStyle:SetValue("square"); assert(allShown(glows, true) and allShown(rings, false) and MoongladeDB.combo.glowStyle=="square", "square via panel")
+assert(allMasked(false), "square: unclipped")
 SlashCmdList.MOONGLADE("cp glow bogus"); assert(MoongladeDB.combo.glowStyle=="square", "bad style ignored")
-registered.Moonglade_Combo_glowStyle:SetValue("round"); assert(MoongladeDB.combo.glowStyle==nil and allShown(glows, true))
+registered.Moonglade_Combo_glowStyle:SetValue("round"); assert(MoongladeDB.combo.glowStyle==nil and allShown(glows, true) and allMasked(true), "round: clipped again")
 SlashCmdList.MOONGLADE("cp glow"); assert(allShown(glows, false) and allShown(rings, false), "glow off hides both"); for _, g in ipairs(glows) do assert(not g.shown) end; assert(MoongladeDB.combo.glow==false and registered.Moonglade_Combo_glow:GetValue()==false, "glow off")
 registered.Moonglade_Combo_glow:SetValue(true); for _, g in ipairs(glows) do assert(g.shown) end; assert(MoongladeDB.combo.glow==nil, "glow on via panel")
 SlashCmdList.MOONGLADE("cp scale 9"); assert(MoongladeDB.combo.scale==3 and registered.Moonglade_Combo_scale:GetValue()==3)
