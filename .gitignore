@@ -12,3 +12,8 @@
 # Packaged builds
 *.zip
 .release/
+
+# Session handoff docs (/handoff): working state for the next agent, not
+# history.
+docs/handoff/*
+!docs/handoff/.gitkeep

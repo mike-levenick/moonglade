@@ -1,12 +1,12 @@
 -- Fun mode: a deliberately awful swing timer, shown in combat in any form whose
--- mode is "fun" (/swh fun). Try it anywhere with /swh preview.
+-- mode is "fun" (/mg fun). Try it anywhere with /mg preview.
 --
 -- This is its own frame, not Blizzard's bars, so none of it touches the
--- managed action bar layout (see the taint note in SwingHider.lua). Mouse is
+-- managed action bar layout (see the taint note in Moonglade.lua). Mouse is
 -- disabled on everything so it can never eat a click. Its OnUpdate only runs
 -- while it is shown, so with the mode off it costs nothing.
 --
--- /swh move unlocks it for dragging (out of combat only) and saves the spot;
+-- /mg move unlocks it for dragging (out of combat only) and saves the spot;
 -- it locks itself again when combat starts so it never eats a click in a fight.
 --
 -- Swing timing comes from PLAYER_SWING, the same event the built-in timer uses.
@@ -131,7 +131,7 @@ local function Rect(parent, layer)
 end
 
 local function Build()
-    root = CreateFrame("Frame", "SwingHiderFunFrame", UIParent)
+    root = CreateFrame("Frame", "MoongladeFunFrame", UIParent)
     root:SetSize(440, 40)
     root:SetPoint("CENTER", UIParent, "CENTER", DEFAULT_X, DEFAULT_Y)
     root:SetFrameStrata("HIGH")
@@ -379,7 +379,7 @@ local function OnUpdate(_, elapsed)
         barText:SetText("SWING OVERDUE!!")
     end
     if moving then
-        barText:SetText("DRAG ME  /swh move to lock")
+        barText:SetText("DRAG ME  /mg move to lock")
     end
     countdown:SetTextColor(Hue(clock * 1.7 + 0.5))
     title:SetTextColor(Hue(clock * 0.5 + 0.25))
@@ -442,7 +442,7 @@ Build()
 ResetCombat()
 root:SetScript("OnUpdate", OnUpdate)
 
-local TAG = "|cffff33ccS|cff33ffccw|cffffff33i|cff33ccffn|cffff9933g|cffcc33ffH|cff66ff33i|cffff3366d|cff33ffffe|cffffcc00r|r"
+local TAG = "|cffff33ccM|cff33ffcco|cffffff33o|cff33ccffn|cffff9933g|cffcc33ffl|cff66ff33a|cffff3366d|cff33ffffe|r"
 
 local function SetMoving(on)
     if not on and dragging then SavePosition() end
@@ -479,7 +479,7 @@ events:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
 pcall(events.RegisterEvent, events, "PLAYER_SWING")
 pcall(events.RegisterEvent, events, "PLAYER_IN_COMBAT_CHANGED")
 
--- SwingHider.lua calls this when the saved settings load or a mode changes.
+-- Moonglade.lua calls this when the saved settings load or a mode changes.
 ns.FunRefresh = Refresh
 
 function ns.PreviewFun()
@@ -490,7 +490,7 @@ function ns.PreviewFun()
     Refresh()
 end
 
--- /swh move: unlock for dragging, or lock again. /swh move reset: back to default.
+-- /mg move: unlock for dragging, or lock again. /mg move reset: back to default.
 function ns.MoveFun(arg)
     if not ns.db then return end
     if arg == "reset" then
@@ -509,7 +509,7 @@ function ns.MoveFun(arg)
         return
     end
     SetMoving(true)
-    print(TAG .. ": fun bar unlocked. Drag it anywhere, then type /swh move to lock it.")
+    print(TAG .. ": fun bar unlocked. Drag it anywhere, then type /mg move to lock it.")
 end
 
 function ns.FunStatus()

@@ -1,10 +1,10 @@
--- Options panel: Esc > Options > AddOns > SwingHider, or /swh settings.
+-- Options panel: Esc > Options > AddOns > Moonglade, or /mg settings.
 --
--- Every control is a proxy setting over SwingHiderDB, so the slash commands
+-- Every control is a proxy setting over MoongladeDB, so the slash commands
 -- and the panel edit the same values. When a slash command changes something,
 -- ns.NotifySettings() tells the panel to re-read it.
 --
--- Defaults live with the code that uses them (SwingHider.lua for form modes,
+-- Defaults live with the code that uses them (Moonglade.lua for form modes,
 -- Hud.lua for the HUD); the getters here only translate "unset" to those
 -- defaults so the panel shows the right value.
 
@@ -16,11 +16,11 @@ if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.Regist
     return
 end
 
-local category, layout = Settings.RegisterVerticalLayoutCategory("SwingHider")
+local category, layout = Settings.RegisterVerticalLayoutCategory("Moonglade")
 local variables = {}
 
 local function Proxy(key, varType, name, default, get, set)
-    local variable = "SwingHider_" .. key
+    local variable = "Moonglade_" .. key
     variables[#variables + 1] = variable
     return Settings.RegisterProxySetting(category, variable, varType, name, default, get, set)
 end
@@ -76,7 +76,7 @@ end
 Button("Preview fun mode", "Preview", function() ns.PreviewFun() end,
     "Ten seconds of fun mode, anywhere, in or out of combat.")
 Button("Fun bar position", "Move", function() ns.MoveFun("") end,
-    "Unlock the fun bar so you can drag it (out of combat). Press again, or type /swh move, to lock it.")
+    "Unlock the fun bar so you can drag it (out of combat). Press again, or type /mg move, to lock it.")
 Button("Reset fun bar position", "Reset", function() ns.MoveFun("reset") end,
     "Put the fun bar back in its default spot.")
 
@@ -112,7 +112,7 @@ local function Set(key, unsetValue)
 end
 
 local function HudSetting(key, varType, name, default)
-    -- The default is also what "unset" means in SwingHiderDB.
+    -- The default is also what "unset" means in MoongladeDB.
     return Proxy("Hud_" .. key, varType, name, default, Get(key, default), Set(key, default))
 end
 
@@ -174,7 +174,7 @@ DependsOn(Settings.CreateSlider(category, scale, scaleOptions, "Size of the floa
     placementInit, IsEnabled, IsFloating)
 
 DependsOn(Button("Floating bar position", "Move", function() ns.HudCommand("move") end,
-    "Unlock the floating bar so you can drag it (out of combat). Press again, or type /swh hud move, to lock it."),
+    "Unlock the floating bar so you can drag it (out of combat). Press again, or type /mg hud move, to lock it."),
     placementInit, IsEnabled, IsFloating)
 DependsOn(Button("Reset floating bar", "Reset", function() ns.HudCommand("reset") end,
     "Put the floating bar back in its default spot and size."),
@@ -245,7 +245,7 @@ end
 DependsOn(Settings.CreateSlider(category, comboScale, comboScaleOptions, "Size of the combo points. 1 is the stock combo point size."),
     comboInit, ComboOn)
 DependsOn(Button("Combo point position", "Move", function() ns.ComboCommand("move") end,
-    "Unlock the combo points so you can drag them (out of combat). Press again, or type /swh cp move, to lock them."),
+    "Unlock the combo points so you can drag them (out of combat). Press again, or type /mg cp move, to lock them."),
     comboInit, ComboOn)
 DependsOn(Button("Reset combo points", "Reset", function() ns.ComboCommand("reset") end,
     "Put the combo points back in their default spot and size."),
@@ -282,7 +282,7 @@ DependsOn(Settings.CreateCheckbox(category, AquaticFlag("sound", "Sound"),
 DependsOn(Button("Test the reminder", "Test", function() ns.AquaticTest() end,
     "Show the reminder for five seconds (out of combat)."), aquaticInit, AquaticOn)
 DependsOn(Button("Reminder position", "Move", function() ns.AquaticCommand("move") end,
-    "Unlock the reminder so you can drag it (out of combat). Press again, or type /swh swim move, to lock it."),
+    "Unlock the reminder so you can drag it (out of combat). Press again, or type /mg swim move, to lock it."),
     aquaticInit, AquaticOn)
 DependsOn(Button("Reset reminder position", "Reset", function() ns.AquaticCommand("reset") end,
     "Put the reminder back in its default spot."), aquaticInit, AquaticOn)

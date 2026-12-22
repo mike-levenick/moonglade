@@ -3,7 +3,7 @@
 --
 -- Gold notches mark what you can afford: Rejuv, Healing Touch, or both. When
 -- you can't afford even Rejuvenation plus the form, our own bar dims: the one
--- state that's meant to catch your eye. /swh hud text adds a label saying the
+-- state that's meant to catch your eye. /mg hud text adds a label saying the
 -- same ("Rejuv", "Rejuv or Touch", "Rejuv + Touch", "Stay in form" in red);
 -- it's off by default. The options panel (Options.lua) also turns notches,
 -- dimming and hover numbers off, and puts the label on or below the bar.
@@ -17,8 +17,8 @@
 --   stock  Travel/Aquatic/Moonkin/Tree (power stays mana): notches and label
 --          over the stock mana bar. Blizzard's bar isn't recolored. A label on
 --          the bar steps aside while the game shows its own numbers there.
---   float  /swh hud float, or no player frame to dock to: the standalone bar
---          you can drag (/swh hud move) and size (/swh hud scale N).
+--   float  /mg hud float, or no player frame to dock to: the standalone bar
+--          you can drag (/mg hud move) and size (/mg hud scale N).
 --
 -- Costs come from the game (C_Spell.GetSpellPowerCost by name, so the highest
 -- rank you know, and talents like Natural Shapeshifter are already applied).
@@ -258,7 +258,7 @@ end
 
 -- The standalone bar: rounded bronze frame, label underneath.
 local function BuildFloat()
-    root = CreateFrame("Frame", "SwingHiderManaHud", UIParent, "BackdropTemplate")
+    root = CreateFrame("Frame", "MoongladeManaHud", UIParent, "BackdropTemplate")
     root:SetSize(WIDTH + INSET * 2, HEIGHT + INSET * 2)
     root:SetFrameStrata("MEDIUM")
     root:EnableMouse(false)
@@ -291,7 +291,7 @@ local function BuildFloat()
 
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 2)
-    moveLabel:SetText("Mana HUD: drag me, /swh hud move to lock")
+    moveLabel:SetText("Mana HUD: drag me, /mg hud move to lock")
     moveLabel:Hide()
 
     root:SetScript("OnDragStart", function(self)
@@ -307,7 +307,7 @@ end
 
 -- Our mana bar as a third bar on the player frame, under its power bar.
 local function BuildFrame(manaBar)
-    local bar = CreateFrame("StatusBar", "SwingHiderManaHudDocked", PlayerFrame)
+    local bar = CreateFrame("StatusBar", "MoongladeManaHudDocked", PlayerFrame)
     bar:SetPoint("TOPLEFT", manaBar, "BOTTOMLEFT", 0, -1)
     bar:SetFrameLevel(manaBar:GetFrameLevel() + 1)
     bar:SetStatusBarTexture(DOCK_FILL)
@@ -388,7 +388,7 @@ function ns.HudStockTextShown()
     return mode ~= "NONE"
 end
 
--- The label shows only with /swh hud text on (off by default), and steps
+-- The label shows only with /mg hud text on (off by default), and steps
 -- aside for mana numbers: ours on hover, or the game's on the stock bar.
 function RefreshLabels()
     local on = Settings() and Settings().text and true or false
@@ -585,7 +585,7 @@ function ns.HudRefresh()
     Update()
 end
 
--- Called from SwingHider.lua once saved settings are loaded.
+-- Called from Moonglade.lua once saved settings are loaded.
 function ns.HudLoaded()
     ns.db.hud = ns.db.hud or {}
     PlaceAtBase()
@@ -599,8 +599,8 @@ local function WarnLeatrix()
     local settings = Settings()
     if LeaPlusDB and LeaPlusDB.ShowDruidPowerBar == "On" and settings and settings.enabled ~= false
             and not settings.float and DockManaBar() then
-        print("SwingHider: Leatrix Plus's \"Show druid power bar\" is on, so two mana bars will stack."
-            .. " Turn it off in Leatrix Plus and /reload, or use /swh hud float.")
+        print("Moonglade: Leatrix Plus's \"Show druid power bar\" is on, so two mana bars will stack."
+            .. " Turn it off in Leatrix Plus and /reload, or use /mg hud float.")
     end
 end
 
@@ -608,7 +608,7 @@ local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" and moving then
         SetMoving(false)
-        print("SwingHider: combat started, mana HUD locked where it was.")
+        print("Moonglade: combat started, mana HUD locked where it was.")
     elseif event == "PLAYER_ENTERING_WORLD" then
         WarnLeatrix()
     end
@@ -623,7 +623,7 @@ events:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
 events:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player")
 
--- /swh hud [move|reset|on|off|float|text [on|off]|scale N]
+-- /mg hud [move|reset|on|off|float|text [on|off]|scale N]
 local HudCommand
 function ns.HudCommand(arg)
     HudCommand(arg)
@@ -637,12 +637,12 @@ function HudCommand(arg)
     if scaleArg then
         local n = tonumber(scaleArg)
         if not n then
-            print(("SwingHider: floating mana HUD scale is %.2f. Use /swh hud scale 1.2 (%.1f to %.1f)."):format(Scale(), MIN_SCALE, MAX_SCALE))
+            print(("Moonglade: floating mana HUD scale is %.2f. Use /mg hud scale 1.2 (%.1f to %.1f)."):format(Scale(), MIN_SCALE, MAX_SCALE))
             return
         end
         settings.scale = math.max(MIN_SCALE, math.min(MAX_SCALE, n))
         PlaceAtBase()
-        print(("SwingHider: floating mana HUD scale set to %.2f."):format(settings.scale))
+        print(("Moonglade: floating mana HUD scale set to %.2f."):format(settings.scale))
         return
     end
     local textArg = arg:match("^text%s*(.*)$")
@@ -654,7 +654,7 @@ function HudCommand(arg)
         else
             settings.text = not settings.text or nil
         end
-        print(("SwingHider: mana HUD text (Rejuv, Stay in form...) %s."):format(settings.text and "|cff00ff00on|r" or "|cffff0000off|r"))
+        print(("Moonglade: mana HUD text (Rejuv, Stay in form...) %s."):format(settings.text and "|cff00ff00on|r" or "|cffff0000off|r"))
         Update()
         return
     end
@@ -662,29 +662,29 @@ function HudCommand(arg)
         settings.float = not settings.float or nil
         if moving then SetMoving(false) end
         print(settings.float
-            and "SwingHider: mana HUD floats on its own. /swh hud move to place it, /swh hud float to dock it again."
-            or "SwingHider: mana HUD is back on the player frame.")
+            and "Moonglade: mana HUD floats on its own. /mg hud move to place it, /mg hud float to dock it again."
+            or "Moonglade: mana HUD is back on the player frame.")
         Update()
         return
     end
     if arg == "move" then
         if moving then
             SetMoving(false)
-            print("SwingHider: mana HUD locked. Position saved.")
+            print("Moonglade: mana HUD locked. Position saved.")
         elseif not settings.float and DockManaBar() then
-            print("SwingHider: the mana HUD is on the player frame, so it moves with it (Edit Mode)."
-                .. " Use /swh hud float to give it its own spot.")
+            print("Moonglade: the mana HUD is on the player frame, so it moves with it (Edit Mode)."
+                .. " Use /mg hud float to give it its own spot.")
         elseif InCombatLockdown() or UnitAffectingCombat("player") then
-            print("SwingHider: can't move the mana HUD in combat. Try again after the fight.")
+            print("Moonglade: can't move the mana HUD in combat. Try again after the fight.")
         else
             SetMoving(true)
-            print("SwingHider: mana HUD unlocked. Drag it, then type /swh hud move to lock it.")
+            print("Moonglade: mana HUD unlocked. Drag it, then type /mg hud move to lock it.")
         end
         return
     elseif arg == "reset" then
         settings.pos, settings.scale = nil, nil
         PlaceAtBase()
-        print("SwingHider: floating mana HUD is back in its default spot and size.")
+        print("Moonglade: floating mana HUD is back in its default spot and size.")
         return
     elseif arg == "on" then
         settings.enabled = true
@@ -693,7 +693,7 @@ function HudCommand(arg)
     else
         settings.enabled = settings.enabled == false
     end
-    print(("SwingHider: mana HUD %s."):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r"))
+    print(("Moonglade: mana HUD %s."):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r"))
     Update()
 end
 

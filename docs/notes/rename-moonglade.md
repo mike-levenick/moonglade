@@ -21,24 +21,29 @@ Status: ✅ done · ⏳ next · ⏸ later
 
 ## Plan
 
-### 1. Land what's open ⏳
-- Merge PR #9 (Aquatic Form reminder, combo glow styles, toggle fix) first,
-  so the rename doesn't fight open branches.
+### 1. Land what's open ✅
+- PR #9 (Aquatic Form reminder, combo glow styles, toggle fix) merged as
+  `b9b2de3`.
 
-### 2. Rename in the code (one PR) ⏸
+### 2. Rename in the code (one PR) ⏳
 - Folder `SwingHider/` → `Moonglade/`, `SwingHider.toc` → `Moonglade.toc`,
   `## Title: Moonglade`, new `## Notes` ("Druid toolkit: …").
 - Saved settings `SwingHiderDB` → `MoongladeDB`.
 - Frame names (`SwingHiderManaHud`, …), chat prefixes (`SwingHider:` →
   `Moonglade:`), options panel category and its setting IDs, fun mode's
   rainbow tag.
-- Slash commands: `/moonglade` and `/mg`, keeping `/swh` as an alias for now.
+- Slash commands: `/moonglade` and `/mg`. `/swh` goes away (nobody else has
+  it installed yet).
 - README, CHANGELOG (v1.2.0 "first release, formerly SwingHider"), CurseForge
   description, release checklist, `.pkgmeta` (`package-as: Moonglade`), CI
   paths.
-- Update the test harness for the new names.
+- Commit the test harness as `tests/smoke.lua` (it loads files in TOC order)
+  and run it in CI.
 
-### 3. Carry your settings over (Claude, with the game closed) ⏸
+### 3. Carry your settings over (Claude, with the game closed) ✅
+- Done 2026-12-20. `SwingHider.lua` (and its `.bak`) are left in place.
+- ⏳ You: launch the game, check `/mg` and that your settings came over, then
+  say merge.
 - WoW stores them per addon name:
   `WTF/Account/<account>/SavedVariables/SwingHider.lua`. Copy it to
   `Moonglade.lua` and rename the variable inside to `MoongladeDB`. The game
@@ -49,14 +54,18 @@ Status: ✅ done · ⏳ next · ⏸ later
 ### 4. GitHub ⏸
 - Rename the repo `mike-levenick/swinghider` → `mike-levenick/moonglade`
   (GitHub redirects the old URL) and point the local remote at it.
-- Optional: rename the local folder too. Claude's notes for this project are
-  keyed on the folder path, so they'd need moving along with it.
+- Rename the local folder `~/nosync/swinghider` → `~/nosync/moonglade`, and
+  move Claude's notes for this project
+  (`~/.claude/projects/-Users-mlev-nosync-swinghider/`) to match. Then
+  restart Claude Code from the new folder. Do this last, after the game link
+  (step 3) is pointed at the new path.
 
 ### 5. CurseForge and release ⏸ (you)
 - Create the CurseForge project as **Moonglade** (game: WoW Forever), then
   continue with `docs/notes/curseforge-release.md`: project ID into the TOC,
   `CF_API_TOKEN` secret, tag `v1.2.0`.
 
-## Decisions to confirm
-- Slash command: `/mg` + `/moonglade` (and `/swh` kept for a while)?
-- Rename the local folder as well, or leave it as `swinghider`?
+## Decisions (2026-12-20) ✅
+- Slash commands: `/mg` and `/moonglade` only; `/swh` is dropped.
+- The local folder gets renamed too (step 4).
+- The smoke test is committed as `tests/smoke.lua` and runs in CI.

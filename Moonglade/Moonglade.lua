@@ -1,8 +1,10 @@
--- SwingHider: pick, per druid form, how WoW Forever's swing timer behaves:
+-- Moonglade, a druid toolkit for WoW Forever (formerly SwingHider). This file
+-- is the core: saved settings, the slash commands, and the per-form swing
+-- timer. Pick, per druid form, how WoW Forever's swing timer behaves:
 --   show  the built-in swing timer, in combat
 --   hide  no swing timer at all
 --   fun   the deliberately awful one from Fun.lua, in combat
--- Defaults: Bear Form shows, every other form hides. /swh show|hide|fun sets
+-- Defaults: Bear Form shows, every other form hides. /mg show|hide|fun sets
 -- the form you're in; add a form name (or "all") to set another.
 --
 -- The built-in timer (Blizzard_SwingTimer) is not one frame but three separate
@@ -28,7 +30,7 @@ if playerClass ~= "DRUID" then return end
 
 local FRAME_NAMES = { "SwingTimerMainHandFrame", "SwingTimerOffHandFrame", "SwingTimerRangedFrame" }
 
--- Forms, in the order /swh lists them. "caster" is no form; "other" catches any
+-- Forms, in the order /mg lists them. "caster" is no form; "other" catches any
 -- form this table doesn't recognize.
 local FORMS = {
     { key = "caster",  name = "Caster",       aliases = { "human", "none", "normal", "humanoid" } },
@@ -145,8 +147,8 @@ function ns.SetFormMode(key, mode)
 end
 
 local function LoadDB()
-    SwingHiderDB = SwingHiderDB or {}
-    local db = SwingHiderDB
+    MoongladeDB = MoongladeDB or {}
+    local db = MoongladeDB
     db.modes = db.modes or {}
     -- Before per-form modes, fun mode was an on/off switch for Cat Form (and was
     -- once called "obnoxious"). Carry a saved "on" over as Cat Form = fun.
@@ -205,35 +207,35 @@ local function SetMode(mode, formArg)
     if not ns.db then return end
     if formArg == "all" then
         for _, form in ipairs(FORMS) do ns.db.modes[form.key] = mode end
-        print(("SwingHider: every form set to %s."):format(MODE_COLORS[mode]))
+        print(("Moonglade: every form set to %s."):format(MODE_COLORS[mode]))
     else
         local form = formArg == "" and FORM_BY_NAME[ns.CurrentFormKey()] or FORM_BY_NAME[formArg]
         if not form then
-            print(("SwingHider: no form called \"%s\". Forms: caster, cat, bear, moonkin, tree,"
+            print(("Moonglade: no form called \"%s\". Forms: caster, cat, bear, moonkin, tree,"
                 .. " travel, aquatic, flight, other, or all."):format(formArg))
             return
         end
         ns.db.modes[form.key] = mode
-        print(("SwingHider: %s set to %s."):format(form.name, MODE_COLORS[mode]))
+        print(("Moonglade: %s set to %s."):format(form.name, MODE_COLORS[mode]))
     end
     RefreshAll()
     if ns.NotifySettings then ns.NotifySettings() end
 end
 
 local function PrintHelp()
-    print("SwingHider: /swh settings opens the options panel."
-        .. " /swh show | hide | fun [form|all] sets the swing timer for your"
-        .. " current form (or the one named). /swh preview: 10 s of fun mode."
-        .. " /swh move: drag the fun bar (/swh move reset)."
-        .. " /swh hud: mana HUD on/off (/swh hud text: labels; /swh hud float: its own bar, then /swh hud move)."
-        .. " /swh cp: combo points on/off (/swh cp move, /swh cp reset)."
-        .. " /swh swim: Aquatic Form reminder on/off (/swh swim test, /swh swim sound). /swh: status.")
+    print("Moonglade: /mg settings opens the options panel."
+        .. " /mg show | hide | fun [form|all] sets the swing timer for your"
+        .. " current form (or the one named). /mg preview: 10 s of fun mode."
+        .. " /mg move: drag the fun bar (/mg move reset)."
+        .. " /mg hud: mana HUD on/off (/mg hud text: labels; /mg hud float: its own bar, then /mg hud move)."
+        .. " /mg cp: combo points on/off (/mg cp move, /mg cp reset)."
+        .. " /mg swim: Aquatic Form reminder on/off (/mg swim test, /mg swim sound). /mg: status.")
 end
 
--- /swinghider (or /swh): status. See PrintHelp for the rest.
-SLASH_SWINGHIDER1 = "/swinghider"
-SLASH_SWINGHIDER2 = "/swh"
-SlashCmdList.SWINGHIDER = function(msg)
+-- /moonglade (or /mg): status. See PrintHelp for the rest.
+SLASH_MOONGLADE1 = "/moonglade"
+SLASH_MOONGLADE2 = "/mg"
+SlashCmdList.MOONGLADE = function(msg)
     local cmd, arg = strlower(strtrim(msg or "")):match("^(%S*)%s*(.-)$")
     if MODES[cmd] then
         SetMode(cmd, arg)
@@ -264,7 +266,7 @@ SlashCmdList.SWINGHIDER = function(msg)
     local key = ns.CurrentFormKey()
     local index = GetShapeshiftForm()
     local spellID = index and index > 0 and select(4, GetShapeshiftFormInfo(index)) or nil
-    print(("SwingHider: %s (formID=%s spell=%s), mode %s, combat=%s"):format(
+    print(("Moonglade: %s (formID=%s spell=%s), mode %s, combat=%s"):format(
         FORM_BY_NAME[key].name, tostring(GetShapeshiftFormID()), tostring(spellID),
         MODE_COLORS[ns.CurrentMode()], tostring(UnitAffectingCombat("player") and true or false)))
     print("  " .. ModeList())

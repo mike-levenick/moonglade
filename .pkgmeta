@@ -1,9 +1,9 @@
-# BigWigsMods/packager config. The addon lives in SwingHider/, so move it to the
+# BigWigsMods/packager config. The addon lives in Moonglade/, so move it to the
 # top of the zip. Dot-files (.github, .gitignore) are left out automatically.
-package-as: SwingHider
+package-as: Moonglade
 
 move-folders:
-  SwingHider/SwingHider: SwingHider
+  Moonglade/Moonglade: Moonglade
 
 manual-changelog:
   filename: CHANGELOG.md

@@ -24,7 +24,7 @@
 --
 -- Settings (ns.db.combo): enabled and glow (off only when false), glowStyle,
 -- pos, scale.
--- /swh cp [on|off|glow [round|square|ring]|move|reset|scale N], or the
+-- /mg cp [on|off|glow [round|square|ring]|move|reset|scale N], or the
 -- options panel.
 
 local _, ns = ...
@@ -83,7 +83,7 @@ local function PlaceAtBase()
 end
 
 local function Build()
-    root = CreateFrame("Frame", "SwingHiderComboPoints", UIParent)
+    root = CreateFrame("Frame", "MoongladeComboPoints", UIParent)
     root:SetSize(MAX_POINTS * PIP + (MAX_POINTS - 1) * GAP, PIP)
     root:SetFrameStrata("MEDIUM")
     root:EnableMouse(false)
@@ -185,7 +185,7 @@ local function Build()
 
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 4)
-    moveLabel:SetText("Combo points: drag me, /swh cp move to lock")
+    moveLabel:SetText("Combo points: drag me, /mg cp move to lock")
     moveLabel:Hide()
 
     PlaceAtBase()
@@ -268,7 +268,7 @@ root:SetScript("OnDragStop", function()
     if dragging then SavePosition() end
 end)
 
--- Called from SwingHider.lua once saved settings are loaded.
+-- Called from Moonglade.lua once saved settings are loaded.
 function ns.ComboLoaded()
     ns.db.combo = ns.db.combo or {}
     PlaceAtBase()
@@ -286,7 +286,7 @@ local events = CreateFrame("Frame")
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" and moving then
         SetMoving(false)
-        print("SwingHider: combat started, combo points locked where they were.")
+        print("Moonglade: combat started, combo points locked where they were.")
     end
     Update()
 end)
@@ -305,12 +305,12 @@ local function Command(arg)
     if scaleArg then
         local n = tonumber(scaleArg)
         if not n then
-            print(("SwingHider: combo point UI scale is %.2f. Use /swh cp scale 1.2 (%.1f to %.1f)."):format(Scale(), MIN_SCALE, MAX_SCALE))
+            print(("Moonglade: combo point UI scale is %.2f. Use /mg cp scale 1.2 (%.1f to %.1f)."):format(Scale(), MIN_SCALE, MAX_SCALE))
             return
         end
         settings.scale = math.max(MIN_SCALE, math.min(MAX_SCALE, n))
         PlaceAtBase()
-        print(("SwingHider: combo point UI scale set to %.2f."):format(settings.scale))
+        print(("Moonglade: combo point UI scale set to %.2f."):format(settings.scale))
         return
     end
     local glowArg = arg:match("^glow%s*(.*)$")
@@ -318,13 +318,13 @@ local function Command(arg)
         if GLOW_STYLES[glowArg] then
             settings.glowStyle = (glowArg ~= DEFAULT_GLOW_STYLE) and glowArg or nil
             settings.glow = nil
-            print(("SwingHider: combo point glow style: %s."):format(glowArg))
+            print(("Moonglade: combo point glow style: %s."):format(glowArg))
         elseif glowArg ~= "" then
-            print("SwingHider: glow styles are round, square and ring, e.g. /swh cp glow ring.")
+            print("Moonglade: glow styles are round, square and ring, e.g. /mg cp glow ring.")
             return
         else
             if settings.glow == false then settings.glow = nil else settings.glow = false end
-            print(("SwingHider: combo point glow %s."):format(settings.glow == false and "|cffff0000off|r" or "|cff00ff00on|r"))
+            print(("Moonglade: combo point glow %s."):format(settings.glow == false and "|cffff0000off|r" or "|cff00ff00on|r"))
         end
         Update()
         return
@@ -332,18 +332,18 @@ local function Command(arg)
     if arg == "move" then
         if moving then
             SetMoving(false)
-            print("SwingHider: combo points locked. Position saved.")
+            print("Moonglade: combo points locked. Position saved.")
         elseif InCombatLockdown() or UnitAffectingCombat("player") then
-            print("SwingHider: can't move the combo points in combat. Try again after the fight.")
+            print("Moonglade: can't move the combo points in combat. Try again after the fight.")
         else
             SetMoving(true)
-            print("SwingHider: combo points unlocked. Drag them, then type /swh cp move to lock them.")
+            print("Moonglade: combo points unlocked. Drag them, then type /mg cp move to lock them.")
         end
         return
     elseif arg == "reset" then
         settings.pos, settings.scale = nil, nil
         PlaceAtBase()
-        print("SwingHider: combo points are back in their default spot and size.")
+        print("Moonglade: combo points are back in their default spot and size.")
         return
     elseif arg == "on" then
         settings.enabled = nil
@@ -352,11 +352,11 @@ local function Command(arg)
     else
         if settings.enabled == false then settings.enabled = nil else settings.enabled = false end
     end
-    print(("SwingHider: combo points %s."):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r"))
+    print(("Moonglade: combo points %s."):format(settings.enabled == false and "|cffff0000off|r" or "|cff00ff00on|r"))
     Update()
 end
 
--- /swh cp [on|off|glow [round|square|ring]|move|reset|scale N]
+-- /mg cp [on|off|glow [round|square|ring]|move|reset|scale N]
 function ns.ComboCommand(arg)
     Command(arg)
     if ns.NotifySettings then ns.NotifySettings() end
