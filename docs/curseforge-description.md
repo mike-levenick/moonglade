@@ -2,7 +2,7 @@
 
 **Summary (one line, for the CurseForge "Summary" field):**
 
-Druid toolkit: a per-form swing timer (show, hide, or ridiculous), a mana HUD for dropping out to heal, combo points and an Aquatic Form reminder.
+Druid toolkit: a per-form swing timer (show, hide, or ridiculous), a mana HUD for dropping out to heal, a cat energy and combo point bar, and an Aquatic Form reminder.
 
 ---
 
@@ -24,8 +24,10 @@ Healing Touch, or both, and the bar dims when you can't afford any. Want it
 spelled out? `/mg hud text` adds a label ("Rejuv + Touch", "Stay in form"). It's drawn with the stock frame art, so it fits right in. No
 more being stuck in caster form after a heal.
 
-And a small **combo point counter** right under your character in Cat Form,
-so your eyes can stay on the fight. And if you forget to shift when you hit
+And a **power bar** right under your character in Cat Form, so your eyes can
+stay on the fight: energy with ticks that light up when you can afford Shred,
+Claw, Ferocious Bite or Rip, and your combo points underneath, glowing gold
+at five. And if you forget to shift when you hit
 the water: "Hey dummy, go Aquatic Form!"
 
 ## Commands
@@ -44,7 +46,7 @@ Everything is also in the options panel: Esc > Options > AddOns > Moonglade
 - `/mg hud` turns the mana HUD on or off; `/mg hud text` adds its label;
   `/mg hud float` gives it its own
   movable bar (`/mg hud move`) instead of the player frame.
-- `/mg cp` turns the combo point counter on or off; `/mg cp move` drags it.
+- `/mg bar` turns the power bar on or off; `/mg bar move` drags it.
 - `/mg swim` turns the Aquatic Form reminder on or off; `/mg swim test` shows it.
 
 ## Fun mode

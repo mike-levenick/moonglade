@@ -181,75 +181,59 @@ DependsOn(Button("Reset floating bar", "Reset", function() ns.HudCommand("reset"
     placementInit, IsEnabled, IsFloating)
 
 ------------------------------------------------------------------------------
--- Combo points
+-- Power bar (Cat Form energy + combo points)
 ------------------------------------------------------------------------------
 
-Header("Combo points")
+Header("Power bar")
 
-local function Combo()
-    return ns.db and ns.db.combo
+local function Bar()
+    return ns.db and ns.db.bar
 end
 
-local comboOn = Proxy("Combo_enabled", Settings.VarType.Boolean, "Show combo points", true,
-    function() local c = Combo(); return not (c and c.enabled == false) end,
-    function(value)
-        local c = Combo()
-        if not c then return end
-        if value then c.enabled = nil else c.enabled = false end
-        ns.ComboRefresh()
-    end)
-local comboInit = Settings.CreateCheckbox(category, comboOn,
-    "Five small pips under your character in Cat Form while you have something to attack.")
-local function ComboOn() return comboOn:GetValue() end
+-- A checkbox over a setting that's on unless it's false.
+local function BarFlag(key, name, tooltip)
+    local setting = Proxy("Bar_" .. key, Settings.VarType.Boolean, name, true,
+        function() local b = Bar(); return not (b and b[key] == false) end,
+        function(value)
+            local b = Bar()
+            if not b then return end
+            if value then b[key] = nil else b[key] = false end
+            ns.BarRefresh()
+        end)
+    return setting, Settings.CreateCheckbox(category, setting, tooltip)
+end
 
-local comboGlow = Proxy("Combo_glow", Settings.VarType.Boolean, "Glow", true,
-    function() local c = Combo(); return not (c and c.glow == false) end,
-    function(value)
-        local c = Combo()
-        if not c then return end
-        if value then c.glow = nil else c.glow = false end
-        ns.ComboRefresh()
-    end)
-local comboGlowInit = Settings.CreateCheckbox(category, comboGlow,
-    "Make the combo points glow when you have all five.")
-DependsOn(comboGlowInit, comboInit, ComboOn)
+local barOn, barInit = BarFlag("enabled", "Show the power bar",
+    "An energy bar with a combo point bar under it, below your character, whenever you're in Cat Form.")
+local function BarOn() return barOn:GetValue() end
+local _, ticksInit = BarFlag("ticks", "Ability ticks",
+    "Marks on the energy bar at what Shred, Claw, Ferocious Bite and Rip cost. A tick turns white once you can afford it.")
+DependsOn(ticksInit, barInit, BarOn)
+local _, glowInit = BarFlag("glow", "Glow at five combo points",
+    "A soft gold glow around the combo point bar when it's full.")
+DependsOn(glowInit, barInit, BarOn)
 
-local comboGlowStyle = Proxy("Combo_glowStyle", Settings.VarType.String, "Glow style", "round",
-    function() local c = Combo(); return c and c.glowStyle or "round" end,
+local barScale = Proxy("Bar_scale", Settings.VarType.Number, "UI scale", 1,
+    function() local b = Bar(); return b and b.scale or 1 end,
     function(value)
-        local c = Combo()
-        if not c then return end
-        if value == "round" then c.glowStyle = nil else c.glowStyle = value end
-        ns.ComboRefresh()
+        local b = Bar()
+        if not b then return end
+        b.scale = (value ~= 1) and value or nil
+        ns.BarRefresh()
     end)
-DependsOn(Settings.CreateDropdown(category, comboGlowStyle, Choices({
-    { "round", "Proc, rounded", "The sparkle action buttons get when a spell procs, trimmed to a circle." },
-    { "square", "Proc, square", "The same sparkle, as Blizzard draws it (for square buttons)." },
-    { "ring", "Ring", "The round glow retail uses on druid combo points, gently pulsing." },
-}), "How the combo points glow at five. Use the combo point Move button to preview it."),
-    comboGlowInit, ComboOn, function() return comboGlow:GetValue() end)
-
-local comboScale = Proxy("Combo_scale", Settings.VarType.Number, "UI scale", 1,
-    function() local c = Combo(); return c and c.scale or 1 end,
-    function(value)
-        local c = Combo()
-        if not c then return end
-        c.scale = (value ~= 1) and value or nil
-        ns.ComboRefresh()
-    end)
-local comboScaleOptions = Settings.CreateSliderOptions(0.5, 3, 0.05)
+local barScaleOptions = Settings.CreateSliderOptions(0.5, 3, 0.05)
 if MinimalSliderWithSteppersMixin and MinimalSliderWithSteppersMixin.Label then
-    comboScaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
+    barScaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right,
         function(value) return ("%.2f"):format(value) end)
 end
-DependsOn(Settings.CreateSlider(category, comboScale, comboScaleOptions, "Size of the combo points. 1 is the stock combo point size."),
-    comboInit, ComboOn)
-DependsOn(Button("Combo point position", "Move", function() ns.ComboCommand("move") end,
-    "Unlock the combo points so you can drag them (out of combat). Press again, or type /mg cp move, to lock them."),
-    comboInit, ComboOn)
-DependsOn(Button("Reset combo points", "Reset", function() ns.ComboCommand("reset") end,
-    "Put the combo points back in their default spot and size."),
-    comboInit, ComboOn)
+DependsOn(Settings.CreateSlider(category, barScale, barScaleOptions, "Size of the power bar."),
+    barInit, BarOn)
+DependsOn(Button("Power bar position", "Move", function() ns.BarCommand("move") end,
+    "Unlock the power bar so you can drag it (out of combat); it shows full combo points while you do. Press again, or type /mg bar move, to lock it."),
+    barInit, BarOn)
+DependsOn(Button("Reset power bar", "Reset", function() ns.BarCommand("reset") end,
+    "Put the power bar back in its default spot and size."),
+    barInit, BarOn)
 
 ------------------------------------------------------------------------------
 -- Aquatic Form reminder

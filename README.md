@@ -5,7 +5,8 @@ called SwingHider until v1.2.0, its first release.
 
 - **Swing timer per form**: show it, hide it, or make it ridiculous.
 - **[Mana HUD](#mana-hud)**: can you drop out, heal and shift back?
-- **[Combo points](#combo-points)** under your character in Cat Form.
+- **[Power bar](#power-bar)**: energy and combo points under your character in
+  Cat Form.
 - **[Aquatic Form reminder](#aquatic-form-reminder)** when you swim in another
   form.
 
@@ -76,20 +77,27 @@ the two bars don't stack.
   resizes it (0.5 to 3), and `/mg hud reset` puts back its position and size.
   `/mg hud float` again puts it back on the player frame.
 
-## Combo points
+## Power bar
 
-In Cat Form, while you have something to attack, five small combo point pips
-sit just under your character, in the stock combo point style. At five they
-glow: by default with the sparkling proc glow action buttons get, trimmed to a
-circle. `/mg cp glow square` uses it unclipped, `/mg cp glow ring` uses the
-round glow retail draws on druid combo points. They work in combat, when the game hides your exact
-combo points from addons.
+In Cat Form, an energy bar sits just under your character, in the stock
+energy bar art, with your combo points in a second bar below it.
 
-- `/mg cp` turns them on or off (on by default); `/mg cp glow` turns the
-  glow on or off (on by default).
-- `/mg cp move` lets you drag them (out of combat); `/mg cp scale 1.2` sets
-  their UI scale (0.5 to 3; 1 is the stock size); `/mg cp reset` puts back
-  their position and scale.
+- **Ticks** on the energy bar mark what Shred, Claw, Ferocious Bite and Rip
+  cost (only the ones you know, at the cost the game reports, so talents
+  count). A tick is muted gold until you have the energy, then turns white.
+  Builder ticks (Shred, Claw) reach up past the bar; finisher ticks (Bite,
+  Rip) reach down toward the combo points.
+- **Combo points** fill five red segments. At five, a soft gold glow pulses
+  around the combo point bar.
+
+It works in combat, when the game hides your exact energy and combo points
+from addons.
+
+- `/mg bar` turns it on or off (on by default). `/mg bar ticks` and
+  `/mg bar glow` turn the ticks and the glow on or off (both on by default).
+- `/mg bar move` lets you drag it (out of combat), showing full combo points
+  so you see the glow; `/mg bar scale 1.2` sets its UI scale (0.5 to 3);
+  `/mg bar reset` puts back its position and scale.
 
 ## Aquatic Form reminder
 

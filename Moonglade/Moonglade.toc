@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Moonglade
-## Notes: Druid toolkit: per-form swing timer (show, hide, or ridiculous), a mana HUD for dropping out to heal, combo points and an Aquatic Form reminder.
+## Notes: Druid toolkit: per-form swing timer (show, hide, or ridiculous), a mana HUD for dropping out to heal, a cat energy and combo point bar, and an Aquatic Form reminder.
 ## Author: mlev
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
@@ -9,6 +9,6 @@
 Moonglade.lua
 Fun.lua
 Hud.lua
-Combo.lua
+PowerBar.lua
 Aquatic.lua
 Options.lua
