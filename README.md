@@ -5,7 +5,8 @@ called SwingHider until v1.2.0, its first release.
 
 - **Swing timer per form**: show it, hide it, or make it ridiculous.
 - **[Mana HUD](#mana-hud)**: can you drop out, heal and shift back?
-- **[Combo points](#combo-points)** under your character in Cat Form.
+- **[Power bar](#power-bar)**: energy and combo points under your character in
+  Cat Form.
 - **[Aquatic Form reminder](#aquatic-form-reminder)** when you swim in another
   form.
 
@@ -76,20 +77,33 @@ the two bars don't stack.
   resizes it (0.5 to 3), and `/mg hud reset` puts back its position and size.
   `/mg hud float` again puts it back on the player frame.
 
-## Combo points
+## Power bar
 
-In Cat Form, while you have something to attack, five small combo point pips
-sit just under your character, in the stock combo point style. At five they
-glow: by default with the sparkling proc glow action buttons get, trimmed to a
-circle. `/mg cp glow square` uses it unclipped, `/mg cp glow ring` uses the
-round glow retail draws on druid combo points. They work in combat, when the game hides your exact
-combo points from addons.
+In Cat Form, your energy sits just under your character, in the stock energy
+bar art, with your combo points in a matching frame right below it.
 
-- `/mg cp` turns them on or off (on by default); `/mg cp glow` turns the
-  glow on or off (on by default).
-- `/mg cp move` lets you drag them (out of combat); `/mg cp scale 1.2` sets
-  their UI scale (0.5 to 3; 1 is the stock size); `/mg cp reset` puts back
-  their position and scale.
+- **Ticks** on the energy bar mark what Claw and Ferocious Bite cost (only if
+  you know them, at the cost the game reports, so talents count). A tick is
+  muted gold until you have the energy, then turns white.
+- **Dims** (tinted toward slate) while you can't afford even the cheaper of
+  the two, like the mana HUD does.
+- **Combo points** fill in five red slots. At five, a soft gold glow pulses
+  around them.
+- **Clearcasting**: a blue glow pulses around the energy bar, and the bar
+  turns pale blue and shimmers, while your next ability is free. The ticks stay put and show white.
+
+The gold glow is only ever around the combo points and the blue only ever
+around and in the energy bar, so "five points" and "free ability" never look alike.
+
+It works in combat, when the game hides your exact energy and combo points
+from addons.
+
+- `/mg bar` turns it on or off (on by default). `/mg bar ticks`,
+  `/mg bar dim`, `/mg bar glow` and `/mg bar clearcast` turn those on or off
+  (all on by default).
+- `/mg bar move` lets you drag it (out of combat), showing full combo points
+  so you see the glow; `/mg bar scale 1.2` sets its UI scale (0.5 to 3);
+  `/mg bar reset` puts back its position and scale.
 
 ## Aquatic Form reminder
 

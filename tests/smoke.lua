@@ -20,10 +20,13 @@ local function obj()
     if k=="RegisterEvent" then return function(self,e) self.events[e]=true end end
     if k=="RegisterUnitEvent" then return function(self,e) self.events[e]=true end end
     if k=="CreateTexture" or k=="CreateFontString" then return function(self) local c=obj(); self.kids=self.kids or {}; table.insert(self.kids,c); return c end end
+    if k=="SetVertexColor" then return function(self,r,g,b,a) self.vc={r,g,b,a} end end
     if k=="SetStatusBarColor" then return function(self,r,g,b) self.color={r,g,b} end end
     if k=="SetValue" then return function(self,v) self.value=v end end
     if k=="SetShown" then return function(self,v) self.shown=v and true or false end end
-    if k=="GetStatusBarTexture" then return function() return obj() end end
+    if k=="GetStatusBarTexture" then return function(self) self.fillTex = self.fillTex or obj(); return self.fillTex end end
+    if k=="SetDesaturated" then return function(self,v) self.desat = v and true or false end end
+    if k=="SetBlendMode" then return function(self,m) self.blend = m end end
     if k=="GetCenter" then return function(self) return self.cx or 500, self.cy or 400 end end
     if k=="GetScale" then return function() return 1 end end
     if k=="EnableMouse" then return function(self,on) self.mouse=on end end
@@ -33,6 +36,9 @@ local function obj()
     if k=="IsVisible" then return function() return true end end
     if k=="SetAtlas" then return function(self,a) self.atlas=a end end
     if k=="CreateMaskTexture" then return function(self) return obj() end end
+    if k=="AddMaskTexture" then return function(self,m) assert(m) self.mask=m end end
+    if k=="RemoveMaskTexture" then return function(self,m) assert(self.mask==m, "removing a mask that isn't on") self.mask=nil end end
+    if k=="SetClipsChildren" then return function(self,v) self.clips=v end end
     if k=="CreateAnimationGroup" or k=="CreateAnimation" then return function(self) local c=obj(); self.anims=c; return c end end
     if k=="SetStatusBarTexture" then return function(self,t) self.tex=t end end
     if k=="SetMinMaxValues" then return function(self,a,b) self.min, self.max = a, b end end
@@ -61,11 +67,14 @@ _G.PlaySound=function(id, ch) assert(type(id)=="number" and ch=="Master") played
 _G.print=function(...) io.write("[print] ", table.concat({...}," "), "\n") end
 _G.strlower=string.lower
 _G.strtrim=function(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
-_G.Enum={PlayerSwingType={MainHand=0,OffHand=1,Ranged=2}, PowerType={Mana=0}, LuaCurveType={Linear=0,Step=1}}
+_G.Enum={PlayerSwingType={MainHand=0,OffHand=1,Ranged=2}, PowerType={Mana=0, Energy=3}, LuaCurveType={Linear=0,Step=1}}
 local mana, maxMana = 1000, 1000
+local energy = 0
 local COSTS = { [768]=100, Rejuvenation=80, ["Healing Touch"]=200 }
-local known = { Rejuvenation=true, ["Healing Touch"]=true }
-_G.UnitPower=function(u,t) assert(t==0) return mana end
+local known = { Rejuvenation=true, ["Healing Touch"]=true, Shred=true, Claw=true, ["Ferocious Bite"]=true, Rip=true }
+local ENERGY_COSTS = { Shred=60, Claw=45, ["Ferocious Bite"]=35, Rip=30 }
+local clearcast = false   -- "0" = listed as costing 0, "none" = no energy cost listed
+_G.UnitPower=function(u,t) assert(t==0 or t==3) if t==3 then return energy end return mana end
 -- curve stubs: linear interpolation over sorted points
 local function mkcurve(color)
   local c={pts={}}
@@ -84,11 +93,23 @@ local function mkcurve(color)
 end
 _G.C_CurveUtil={CreateCurve=function() return mkcurve(false) end, CreateColorCurve=function() return mkcurve(true) end}
 _G.CreateColor=function(r,g,b,a) return {r=r,g=g,b=b,a=a, GetRGBA=function(self) return self.r,self.g,self.b,self.a end} end
-_G.UnitPowerPercent=function(u,t,unmod,curve) assert(t==0) local m = (mana==777) and 300 or mana; return curve:Evaluate(m/maxMana) end
-_G.UnitPowerMax=function(u,t) assert(t==0) return maxMana end
+_G.UnitPowerPercent=function(u,t,unmod,curve)
+  assert(t==0 or t==3)
+  if t==3 then local e = (energy=="S") and 50 or energy; return curve:Evaluate(e/100) end
+  local m = (mana==777) and 300 or mana; return curve:Evaluate(m/maxMana)
+end
+_G.UnitPowerMax=function(u,t) assert(t==0 or t==3) if t==3 then return 100 end return maxMana end
 _G.C_Spell={
   GetSpellInfo=function(n) if type(n)=="number" or known[n] then return {name=n} end end,
-  GetSpellPowerCost=function(n) if COSTS[n] and (type(n)=="number" or known[n]) then return {{type=0, cost=COSTS[n], minCost=COSTS[n], requiredAuraID=0}} end return {} end,
+  GetSpellPowerCost=function(n)
+    if ENERGY_COSTS[n] and known[n] then
+      if clearcast == "none" then return {} end
+      local c = clearcast and 0 or ENERGY_COSTS[n]
+      return {{type=3, cost=c, minCost=c, requiredAuraID=0}}
+    end
+    if COSTS[n] and (type(n)=="number" or known[n]) then return {{type=0, cost=COSTS[n], minCost=COSTS[n], requiredAuraID=0}} end
+    return {}
+  end,
 }
 
 -- Settings API stubs
@@ -146,9 +167,11 @@ local function setForm(id) formID=id; fire("UPDATE_SHAPESHIFT_FORM") end
 local function combat(on) inCombat=on; if on then fire("PLAYER_REGEN_DISABLED"); lockdown=true else lockdown=false; fire("PLAYER_REGEN_ENABLED") end end
 
 -- old saved setting: fun was on (Cat), migrates to modes.cat = "fun"
-MoongladeDB = { fun = true, pos = {x=10, y=20} }
+MoongladeDB = { fun = true, pos = {x=10, y=20}, combo = { scale = 1.4, glowStyle = "square" } }
 fire("ADDON_LOADED","Blizzard_SwingTimer"); fire("ADDON_LOADED","Moonglade"); fire("PLAYER_ENTERING_WORLD")
 assert(MoongladeDB.modes.cat=="fun" and MoongladeDB.fun==nil, "migrated")
+assert(MoongladeDB.bar.scale==1.4 and MoongladeDB.bar.glowStyle==nil and MoongladeDB.combo==nil, "combo settings moved to the power bar")
+MoongladeDB.bar.scale = nil
 assert(not root.shown and mh.alpha==0, "all hidden out of combat")
 
 -- defaults: bear shows Blizzard bars in combat, cat is fun, caster hides
@@ -334,52 +357,97 @@ SlashCmdList.MOONGLADE("hud on"); assert(hostIs("frame") and registered.Moonglad
 -- dependent controls are parented
 for _, i in ipairs(inits) do if i.setting==registered.Moonglade_Hud_textPos then assert(i.parent and #i.preds==2) end end
 
--- ===== combo points =====
+-- ===== power bar (cat energy + combo points) =====
 local cp, hasTarget, hostile = 0, true, true
 _G.GetComboPoints=function(u,t) assert(u=="player" and t=="target") return cp end
 _G.UnitExists=function(u) return u=="target" and hasTarget end
 _G.UnitCanAttack=function(a,b) return hasTarget and hostile end
-local combo = _G.MoongladeComboPoints; assert(combo, "combo frame")
-local bars = {}
-for _, f in ipairs(frames) do if f.ftype=="StatusBar" and f.parent and f.parent.parent==combo then bars[#bars+1]=f end end
-assert(#bars==20, "5 pips x (socket + gem + proc glow + ring glow), got "..#bars)
-local glows, rings = {}, {}
-for _, b in ipairs(bars) do
-  if b.tex=="UI-HUD-ActionBar-Proc-Loop-Flipbook" then glows[#glows+1]=b elseif b.tex=="UF-DruidCP-Ring-Glow" then rings[#rings+1]=b end
+local pbar = _G.MoongladePowerBar; assert(pbar, "power bar frame")
+local energyBar, segments, golds = nil, {}, {}   -- golds: the glow pieces at five
+for _, f in ipairs(frames) do
+  if f.ftype=="StatusBar" and f.parent and f.parent.parent==pbar then
+    if f.tex=="UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy" then energyBar=f
+    elseif f.tex=="Interface\\TargetingFrame\\UI-StatusBar" then segments[#segments+1]=f
+    elseif f.tex and f.tex:match("^newplayertutorial%-yellowGlow") then golds[#golds+1]=f end
+  end
 end
-assert(#glows==5 and #rings==5, "proc + ring glows")
-for _, g in ipairs(glows) do assert(g.min==4 and g.max==5, "glow ranged 4..5") end
-for _, g in ipairs(rings) do assert(g.min==4 and g.max==5, "ring ranged 4..5") end
-local function allShown(t, v) for _, g in ipairs(t) do if (g.shown and true or false) ~= v then return false end end return true end
-local function cpVals() for _, b in ipairs(bars) do assert(b.value==bars[1].value) end return bars[1].value end
-formID=1; fire("UPDATE_SHAPESHIFT_FORM")
-assert(combo.shown, "cat + hostile target: shown "..ns.ComboStatus())
-cp=3; fire("UNIT_POWER_FREQUENT","player"); assert(cpVals()==3, "pips get the count")
-_G.issecretvalue=function(v) return v=="S" end; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player"); assert(combo.shown and cpVals()=="S", "secret count passed through"); combat(false); _G.issecretvalue=nil; cp=2
-hostile=false; fire("PLAYER_TARGET_CHANGED"); assert(not combo.shown, "friendly target: hidden")
-hostile=true; hasTarget=false; fire("PLAYER_TARGET_CHANGED"); assert(not combo.shown, "no target: hidden")
-hasTarget=true; fire("PLAYER_TARGET_CHANGED"); assert(combo.shown)
-formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not combo.shown, "bear: hidden"); formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(combo.shown)
-SlashCmdList.MOONGLADE("cp off"); assert(not combo.shown and MoongladeDB.combo.enabled==false and registered.Moonglade_Combo_enabled:GetValue()==false)
-registered.Moonglade_Combo_enabled:SetValue(true); assert(combo.shown and MoongladeDB.combo.enabled==nil, "panel turns it on")
-hasTarget=false; fire("PLAYER_TARGET_CHANGED")
-SlashCmdList.MOONGLADE("cp move"); assert(combo.shown and combo.mouse and cpVals()==5, "move preview (full, glowing)")
-combo.scripts.OnDragStart(combo); combo.cx, combo.cy = 500, 250; combo.scripts.OnDragStop(combo)
-buttons["Combo point position"].click(); assert(not combo.mouse and not combo.shown and MoongladeDB.combo.pos.y==-150, "locked + saved")
-registered.Moonglade_Combo_scale:SetValue(1.2); assert(MoongladeDB.combo.scale==1.2)
-registered.Moonglade_Combo_scale:SetValue(1); assert(MoongladeDB.combo.scale==nil and registered.Moonglade_Combo_scale:GetValue()==1)
-hasTarget=true; fire("PLAYER_TARGET_CHANGED"); assert(combo.shown)
-assert(allShown(glows, true) and allShown(rings, false), "default: rounded proc glow")
-SlashCmdList.MOONGLADE("cp glow ring"); assert(allShown(glows, false) and allShown(rings, true) and MoongladeDB.combo.glowStyle=="ring" and registered.Moonglade_Combo_glowStyle:GetValue()=="ring", "ring style")
-registered.Moonglade_Combo_glowStyle:SetValue("square"); assert(allShown(glows, true) and allShown(rings, false) and MoongladeDB.combo.glowStyle=="square", "square via panel")
-SlashCmdList.MOONGLADE("cp glow bogus"); assert(MoongladeDB.combo.glowStyle=="square", "bad style ignored")
-registered.Moonglade_Combo_glowStyle:SetValue("round"); assert(MoongladeDB.combo.glowStyle==nil and allShown(glows, true))
-SlashCmdList.MOONGLADE("cp glow"); assert(allShown(glows, false) and allShown(rings, false), "glow off hides both"); for _, g in ipairs(glows) do assert(not g.shown) end; assert(MoongladeDB.combo.glow==false and registered.Moonglade_Combo_glow:GetValue()==false, "glow off")
-registered.Moonglade_Combo_glow:SetValue(true); for _, g in ipairs(glows) do assert(g.shown) end; assert(MoongladeDB.combo.glow==nil, "glow on via panel")
-SlashCmdList.MOONGLADE("cp scale 9"); assert(MoongladeDB.combo.scale==3 and registered.Moonglade_Combo_scale:GetValue()==3)
-SlashCmdList.MOONGLADE("cp reset"); assert(MoongladeDB.combo.pos==nil and MoongladeDB.combo.scale==nil)
-SlashCmdList.MOONGLADE("cp move"); combat(true); assert(not combo.mouse, "combat locks"); combat(false)
-hasTarget=true
+assert(energyBar and #segments==5 and #golds==3, "energy bar, 5 combo segments, 3 glow pieces")
+assert(energyBar.parent ~= segments[1].parent, "energy and combo points in separate frames")
+for i, sg in ipairs(segments) do assert(sg.min==i-1 and sg.max==i, "segment "..i.." ranged i-1..i") end
+for _, g in ipairs(golds) do assert(g.min==4 and g.max==5, "glow piece ranged 4..5") end
+local goldLayer = golds[1].parent
+local tickLayer
+for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.ftype=="Frame" and f.kids and #f.kids==2 then tickLayer=f end end
+assert(tickLayer, "tick layer")
+local ticks = tickLayer.kids   -- Claw, Ferocious Bite
+local function ready(t) return t.shown and t.vc and t.vc[1]==1 and t.vc[2]==1 end
+local function segVals(v) for _, sg in ipairs(segments) do if sg.value~=v then return false end end for _, g in ipairs(golds) do if g.value~=v then return false end end return true end
+
+formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not pbar.shown, "not cat: hidden")
+hasTarget=false; formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(pbar.shown, "cat, no target: shown "..ns.BarStatus())
+energy=40; fire("UNIT_POWER_FREQUENT","player"); assert(energyBar.value==40 and energyBar.max==100, "energy on the bar")
+assert(not ready(ticks[1]) and ready(ticks[2]), "40 energy: Bite ready, Claw not")
+assert(math.abs(ticks[1].px - 0.45*150) < 0.01 and math.abs(ticks[2].px - 0.35*150) < 0.01, "ticks sit at cost/max")
+energy=45; fire("UNIT_POWER_FREQUENT","player"); for i=1,2 do assert(ready(ticks[i]), "45 energy: tick "..i.." ready") end
+energy=44; fire("UNIT_POWER_FREQUENT","player"); assert(not ready(ticks[1]) and ready(ticks[2]), "44: Claw not yet")
+local function dimmed() return math.abs(energyBar.color[1]-0.42) < 0.01 end
+assert(not dimmed() and energyBar.color[1]==1, "44: bright (Bite affordable)")
+energy=35; fire("UNIT_POWER_FREQUENT","player"); assert(not dimmed(), "35: bright at Bite's cost")
+energy=34; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed(), "34: dim below the cheapest ability")
+SlashCmdList.MOONGLADE("bar dim"); assert(energyBar.color[1]==1 and MoongladeDB.bar.dim==false, "dim off: bright at 34")
+registered.Moonglade_Bar_dim:SetValue(true); assert(dimmed() and MoongladeDB.bar.dim==nil, "dim on via panel")
+known["Ferocious Bite"]=nil; fire("SPELLS_CHANGED"); assert(dimmed(), "only Claw known: 34 still dim")
+energy=40; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed(), "40 < Claw's 45: dim")
+known.Claw=nil; fire("SPELLS_CHANGED"); assert(energyBar.color[1]==1, "nothing known: never dim")
+known.Claw=true; known["Ferocious Bite"]=true; fire("SPELLS_CHANGED")
+
+-- Clearcasting: abilities report free. Blue glow, ticks stay put and white, no dim.
+local ccLayer
+for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.kids and f.kids[1] and f.kids[1].blend=="ADD" then ccLayer=f end end
+local fill = energyBar.fillTex
+assert(ccLayer and not ccLayer.shown and fill, "clearcast sheen exists, hidden")
+local blueGlow
+for _, f in ipairs(frames) do if f.parent==pbar and f.kids and f.kids[1] and f.kids[1].atlas and f.kids[1].atlas:match("yellowGlow") and f.kids[1].desat then blueGlow=f end end
+assert(blueGlow and not blueGlow.shown and #blueGlow.kids==3, "blue glow: three pieces, hidden")
+local function blueFill() return fill.desat and math.abs(energyBar.color[1]-0.55) < 0.01 and blueGlow.shown end
+energy=10; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed() and not ready(ticks[1]), "10 energy: dim")
+local clawX = ticks[1].px
+for _, mode in ipairs({ "0", "none" }) do
+  clearcast = (mode=="0") and true or "none"; fire("UNIT_AURA","player")
+  assert(ccLayer.shown and blueFill(), mode..": clearcast sheen on, fill pale blue "..ns.BarStatus())
+  assert(ready(ticks[1]) and ready(ticks[2]) and ticks[1].px==clawX, mode..": ticks stay at their cost, white")
+  assert(not dimmed(), mode..": no dim while it's free")
+  assert(goldLayer.shown, mode..": the combo glow layer is separate")
+  clearcast = false; fire("UNIT_AURA","player")
+  assert(not ccLayer.shown and not blueGlow.shown and not fill.desat and dimmed() and not ready(ticks[1]), mode..": back to normal")
+end
+clearcast = true; SlashCmdList.MOONGLADE("bar clearcast"); assert(not ccLayer.shown and not blueGlow.shown and not fill.desat and not dimmed() and energyBar.color[1]==1 and MoongladeDB.bar.clearcast==false, "clearcast look off: plain bright bar")
+registered.Moonglade_Bar_clearcast:SetValue(true); assert(ccLayer.shown and blueFill(), "on via panel")
+formID=5; fire("UPDATE_SHAPESHIFT_FORM"); SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and not ccLayer.shown and not blueGlow.shown and not fill.desat, "no clearcast look out of cat"); SlashCmdList.MOONGLADE("bar move")
+formID=1; clearcast = false; fire("UPDATE_SHAPESHIFT_FORM"); energy=40; fire("UNIT_POWER_FREQUENT","player")
+known.Claw=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Claw=true; fire("SPELLS_CHANGED")
+_G.issecretvalue=function(v) return v=="S" end; energy="S"; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player")
+assert(pbar.shown and energyBar.value=="S" and segVals("S"), "secret energy and combo points passed through"); combat(false); _G.issecretvalue=nil; energy=40
+hasTarget=true; cp=3; fire("PLAYER_TARGET_CHANGED"); assert(segVals(3) and goldLayer.shown, "3 points on segments and gold overlays")
+cp=5; fire("UNIT_POWER_FREQUENT","player"); assert(segVals(5))
+formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not pbar.shown, "bear: hidden"); formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(pbar.shown)
+SlashCmdList.MOONGLADE("bar glow"); assert(not goldLayer.shown and MoongladeDB.bar.glow==false and registered.Moonglade_Bar_glow:GetValue()==false, "glow off")
+registered.Moonglade_Bar_glow:SetValue(true); assert(goldLayer.shown and MoongladeDB.bar.glow==nil, "glow on via panel")
+SlashCmdList.MOONGLADE("bar ticks"); for i=1,2 do assert(not ticks[i].shown) end; assert(MoongladeDB.bar.ticks==false, "ticks off")
+registered.Moonglade_Bar_ticks:SetValue(true); assert(ticks[2].shown, "ticks on via panel")
+SlashCmdList.MOONGLADE("bar off"); assert(not pbar.shown and registered.Moonglade_Bar_enabled:GetValue()==false)
+registered.Moonglade_Bar_enabled:SetValue(true); assert(pbar.shown and MoongladeDB.bar.enabled==nil, "panel turns it on")
+cp=1; fire("UNIT_POWER_FREQUENT","player")
+formID=5; fire("UPDATE_SHAPESHIFT_FORM")
+SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and pbar.mouse and segVals(5), "move preview (full combo, glowing), even in bear")
+pbar.scripts.OnDragStart(pbar); pbar.cx, pbar.cy = 500, 250; pbar.scripts.OnDragStop(pbar)
+buttons["Power bar position"].click(); assert(not pbar.mouse and not pbar.shown and MoongladeDB.bar.pos.y==-150, "locked + saved")
+registered.Moonglade_Bar_scale:SetValue(1.2); assert(MoongladeDB.bar.scale==1.2)
+registered.Moonglade_Bar_scale:SetValue(1); assert(MoongladeDB.bar.scale==nil and registered.Moonglade_Bar_scale:GetValue()==1)
+SlashCmdList.MOONGLADE("bar scale 9"); assert(MoongladeDB.bar.scale==3 and registered.Moonglade_Bar_scale:GetValue()==3)
+SlashCmdList.MOONGLADE("bar reset"); assert(MoongladeDB.bar.pos==nil and MoongladeDB.bar.scale==nil)
+SlashCmdList.MOONGLADE("bar move"); combat(true); assert(not pbar.mouse, "combat locks"); combat(false)
+formID=1; fire("UPDATE_SHAPESHIFT_FORM"); hasTarget=true
 
 -- ===== aquatic form reminder (secure button) =====
 local aq = _G.MoongladeAquaticReminder; assert(aq and aq.ftype=="Button")
@@ -451,8 +519,11 @@ local function flips(slash, var, dbt, key)
   SlashCmdList.MOONGLADE(slash); assert(MoongladeDB[dbt][key]==false, slash.." toggles off")
   SlashCmdList.MOONGLADE(slash); assert(MoongladeDB[dbt][key]==nil, slash.." toggles back on")
 end
-flips("cp", "Moonglade_Combo_enabled", "combo", "enabled")
-flips("cp glow", "Moonglade_Combo_glow", "combo", "glow")
+flips("bar", "Moonglade_Bar_enabled", "bar", "enabled")
+flips("bar ticks", "Moonglade_Bar_ticks", "bar", "ticks")
+flips("bar dim", "Moonglade_Bar_dim", "bar", "dim")
+flips("bar clearcast", "Moonglade_Bar_clearcast", "bar", "clearcast")
+flips("bar glow", "Moonglade_Bar_glow", "bar", "glow")
 flips("swim", "Moonglade_Aquatic_enabled", "aquatic", "enabled")
 flips("swim sound", "Moonglade_Aquatic_sound", "aquatic", "sound")
 SlashCmdList.MOONGLADE("")

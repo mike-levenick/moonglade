@@ -165,7 +165,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         if arg1 == addonName then
             LoadDB()
             if ns.HudLoaded then ns.HudLoaded() end
-            if ns.ComboLoaded then ns.ComboLoaded() end
+            if ns.BarLoaded then ns.BarLoaded() end
             if ns.AquaticLoaded then ns.AquaticLoaded() end
             RefreshAll()
         elseif arg1 == "Blizzard_SwingTimer" then
@@ -228,7 +228,7 @@ local function PrintHelp()
         .. " current form (or the one named). /mg preview: 10 s of fun mode."
         .. " /mg move: drag the fun bar (/mg move reset)."
         .. " /mg hud: mana HUD on/off (/mg hud text: labels; /mg hud float: its own bar, then /mg hud move)."
-        .. " /mg cp: combo points on/off (/mg cp move, /mg cp reset)."
+        .. " /mg bar: cat energy + combo point bar on/off (/mg bar ticks, dim, glow, clearcast, move)."
         .. " /mg swim: Aquatic Form reminder on/off (/mg swim test, /mg swim sound). /mg: status.")
 end
 
@@ -252,8 +252,8 @@ SlashCmdList.MOONGLADE = function(msg)
     elseif cmd == "hud" then
         if ns.HudCommand then ns.HudCommand(arg) end
         return
-    elseif cmd == "cp" or cmd == "combo" then
-        if ns.ComboCommand then ns.ComboCommand(arg) end
+    elseif cmd == "bar" then
+        if ns.BarCommand then ns.BarCommand(arg) end
         return
     elseif cmd == "swim" or cmd == "aquatic" then
         if ns.AquaticCommand then ns.AquaticCommand(arg) end
@@ -272,7 +272,7 @@ SlashCmdList.MOONGLADE = function(msg)
     print("  " .. ModeList())
     if ns.FunStatus then print("  fun bar: " .. ns.FunStatus()) end
     if ns.HudStatus then print("  mana HUD: " .. ns.HudStatus()) end
-    if ns.ComboStatus then print("  combo points: " .. ns.ComboStatus()) end
+    if ns.BarStatus then print("  power bar: " .. ns.BarStatus()) end
     if ns.AquaticStatus then print("  aquatic reminder: " .. ns.AquaticStatus()) end
     for _, name in ipairs(FRAME_NAMES) do
         local frame = _G[name]
