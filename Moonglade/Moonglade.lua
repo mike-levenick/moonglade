@@ -228,7 +228,7 @@ local function PrintHelp()
         .. " current form (or the one named). /mg preview: 10 s of fun mode."
         .. " /mg move: drag the fun bar (/mg move reset)."
         .. " /mg hud: mana HUD on/off (/mg hud text: labels; /mg hud float: its own bar, then /mg hud move)."
-        .. " /mg bar: cat energy + combo point bar on/off (/mg bar ticks, /mg bar glow, /mg bar move)."
+        .. " /mg bar: cat energy + combo point bar on/off (/mg bar ticks, /mg bar dim, /mg bar glow, /mg bar move)."
         .. " /mg swim: Aquatic Form reminder on/off (/mg swim test, /mg swim sound). /mg: status.")
 end
 

@@ -4,7 +4,8 @@
 -- Energy: the stock energy bar art. Thin ticks mark what Claw and Ferocious
 -- Bite cost (only if you know them, at the cost the game reports, so talents
 -- count), inside the bar like the mana HUD's notches. A tick is muted until
--- you can afford the ability, then turns white.
+-- you can afford the ability, then turns white. Below the cheapest of them,
+-- the whole bar dims (tinted toward slate), like the mana HUD does.
 --
 -- Combo points: five segments under the energy bar, each a faint red slot
 -- that fills in. At five, a soft gold glow pulses around the whole frame.
@@ -13,17 +14,18 @@
 -- values": they can be displayed but not compared. So nothing here compares
 -- them in Lua:
 --   - The energy bar takes the secret value as-is.
---   - Ticks get their color from curves the game evaluates against your
---     energy (UnitPowerPercent), like the mana HUD's notches. Costs and max
---     energy aren't secret.
+--   - Ticks and the dim tint get their color from curves the game evaluates
+--     against your energy (UnitPowerPercent), like the mana HUD. Costs and
+--     max energy aren't secret.
 --   - Each combo segment is a StatusBar ranged i-1..i fed the count, so it's
 --     full at i or more points and empty below.
 --   - The glow is four StatusBars ranged 4..5 (one per side), whose fills are
 --     the glow itself: drawn at five points, empty below. Their parent frame
 --     carries the pulse.
 --
--- Settings (ns.db.bar): enabled, ticks and glow (off only when false), pos,
--- scale. /mg bar [on|off|ticks|glow|move|reset|scale N], or the options panel.
+-- Settings (ns.db.bar): enabled, ticks, dim and glow (off only when false),
+-- pos, scale. /mg bar [on|off|ticks|dim|glow|move|reset|scale N], or the
+-- options panel.
 
 local _, ns = ...
 local _, playerClass = UnitClass("player")
@@ -54,6 +56,8 @@ local DIVIDER_LINE = { 0.80, 0.52, 0.22, 0.6 }  -- the frame's bronze, softer
 local GLOW_GOLD = { 1.00, 0.82, 0.20 }
 local TICK_MUTED = { 0.85, 0.72, 0.40, 0.55 }   -- the mana HUD's notch gold
 local TICK_READY = { 1.00, 1.00, 1.00, 1.00 }
+local ENERGY_NORMAL = { 1, 1, 1 }               -- the energy art as it is
+local ENERGY_DIM = { 0.42, 0.44, 0.50 }         -- tinted toward slate, like the mana HUD's dim
 
 -- The abilities that get a tick.
 local ABILITIES = {
@@ -64,7 +68,7 @@ local ABILITIES = {
 local root, frame, energyBar, glowLayer, moveLabel
 local segments, glowSides, ticks = {}, {}, {}
 local moving, dragging = false, false
-local tickCurves, curveKey
+local tickCurves, dimCurve, curveKey
 local lastEnergy = "hidden"
 
 local function IsSecret(value)
@@ -259,46 +263,67 @@ local function ShouldShow()
     return ns.CurrentFormKey() == "cat"
 end
 
--- One color curve per tick: muted below the ability's cost, white from it on.
--- Rebuilt only when max energy or a cost changes.
-local function UpdateTickCurves(maxEnergy, costs)
+-- A color curve that's `below` under x (a fraction of max energy) and
+-- `from` at x and above. A quarter energy below x it still reads `below`, so
+-- it switches between whole energy values.
+local function StepCurve(x, step, below, from)
+    local curve = C_CurveUtil.CreateColorCurve()
+    curve:SetType(Enum.LuaCurveType.Linear)
+    curve:AddPoint(0, below)
+    if x - step > 0 then curve:AddPoint(x - step, below) end
+    curve:AddPoint(x, from)
+    if x < 1 then curve:AddPoint(1, from) end
+    return curve
+end
+
+-- One curve per tick (muted below its cost, white from it on) and one for
+-- the bar (dim below the cheapest cost). Rebuilt only when max energy or a
+-- cost changes.
+local function UpdateCurves(maxEnergy, costs)
     local parts = { maxEnergy }
     for i = 1, #ABILITIES do parts[#parts + 1] = costs[i] or "-" end
     local key = table.concat(parts, ":")
     if key == curveKey then return end
     curveKey = key
-    tickCurves = {}
-    local step = 0.25 / maxEnergy   -- a quarter energy: switch between whole values
+    local step = 0.25 / maxEnergy
     local muted = CreateColor(TICK_MUTED[1], TICK_MUTED[2], TICK_MUTED[3], TICK_MUTED[4])
     local ready = CreateColor(TICK_READY[1], TICK_READY[2], TICK_READY[3], TICK_READY[4])
+    tickCurves = {}
+    local cheapest
     for i = 1, #ABILITIES do
         local cost = costs[i]
-        if cost then
-            local x = cost / maxEnergy
-            local curve = C_CurveUtil.CreateColorCurve()
-            curve:SetType(Enum.LuaCurveType.Linear)
-            curve:AddPoint(0, muted)
-            if x - step > 0 then curve:AddPoint(x - step, muted) end
-            curve:AddPoint(x, ready)
-            if x < 1 then curve:AddPoint(1, ready) end
-            tickCurves[i] = curve
+        if cost and cost <= maxEnergy then
+            tickCurves[i] = StepCurve(cost / maxEnergy, step, muted, ready)
+            if not cheapest or cost < cheapest then cheapest = cost end
         end
     end
+    dimCurve = cheapest and StepCurve(cheapest / maxEnergy, step,
+        CreateColor(ENERGY_DIM[1], ENERGY_DIM[2], ENERGY_DIM[3], 1),
+        CreateColor(ENERGY_NORMAL[1], ENERGY_NORMAL[2], ENERGY_NORMAL[3], 1)) or nil
 end
 
-local function UpdateTicks(maxEnergy)
-    local show = Settings() and Settings().ticks ~= false
+-- Ticks and the bar's tint. Values from UnitPowerPercent may be secret in
+-- combat; SetVertexColor and SetStatusBarColor accept them.
+local function UpdateCostMarks(maxEnergy)
+    local settings = Settings()
     local costs = {}
     for i, ability in ipairs(ABILITIES) do costs[i] = EnergyCost(ability.name) end
     local canColor = C_CurveUtil and UnitPowerPercent and CreateColor and Enum and Enum.LuaCurveType
-    if canColor then UpdateTickCurves(maxEnergy, costs) end
+    if canColor then UpdateCurves(maxEnergy, costs) end
+
+    if canColor and dimCurve and not (settings and settings.dim == false) then
+        energyBar:SetStatusBarColor(UnitPowerPercent("player", ENERGY, false, dimCurve):GetRGBA())
+    else
+        energyBar:SetStatusBarColor(ENERGY_NORMAL[1], ENERGY_NORMAL[2], ENERGY_NORMAL[3])
+    end
+
+    local show = not (settings and settings.ticks == false)
     for i in ipairs(ABILITIES) do
         local tick, cost = ticks[i], costs[i]
         if show and cost and cost <= maxEnergy then
             tick:ClearAllPoints()
             tick:SetPoint("CENTER", energyBar, "LEFT", (cost / maxEnergy) * WIDTH, 0)
             if canColor and tickCurves[i] then
-                -- May be secret in combat; SetVertexColor accepts it.
                 tick:SetVertexColor(UnitPowerPercent("player", ENERGY, false, tickCurves[i]):GetRGBA())
             end
             tick:Show()
@@ -330,7 +355,7 @@ local function Update()
     energyBar:SetMinMaxValues(0, maxEnergy)
     energyBar:SetValue(energy)
     lastEnergy = IsSecret(energy) and "secret" or tostring(energy)
-    UpdateTicks(maxEnergy)
+    UpdateCostMarks(maxEnergy)
 
     -- Full while you place it, so you see the glow.
     SetPoints(moving and MAX_POINTS or GetComboPoints("player", "target"))
@@ -427,6 +452,9 @@ local function Command(arg)
     if arg == "ticks" then
         Toggle(settings, "ticks", "power bar ticks")
         return
+    elseif arg == "dim" then
+        Toggle(settings, "dim", "power bar dimming below your cheapest ability")
+        return
     elseif arg == "glow" then
         Toggle(settings, "glow", "power bar glow at five combo points")
         return
@@ -457,7 +485,7 @@ local function Command(arg)
     Update()
 end
 
--- /mg bar [on|off|ticks|glow|move|reset|scale N]
+-- /mg bar [on|off|ticks|dim|glow|move|reset|scale N]
 function ns.BarCommand(arg)
     Command(arg)
     if ns.NotifySettings then ns.NotifySettings() end
@@ -470,8 +498,9 @@ function ns.BarStatus()
     for _, ability in ipairs(ABILITIES) do
         costs[#costs + 1] = ("%s=%s"):format(ability.name, tostring(EnergyCost(ability.name)))
     end
-    return ("shown=%s enabled=%s ticks=%s glow=%s energy=%s moving=%s pos=%d,%d scale=%.2f costs: %s"):format(
+    return ("shown=%s enabled=%s ticks=%s dim=%s glow=%s energy=%s moving=%s pos=%d,%d scale=%.2f costs: %s"):format(
         tostring(root:IsShown()), tostring(not (settings and settings.enabled == false)),
-        tostring(not (settings and settings.ticks == false)), tostring(not (settings and settings.glow == false)),
+        tostring(not (settings and settings.ticks == false)), tostring(not (settings and settings.dim == false)),
+        tostring(not (settings and settings.glow == false)),
         lastEnergy, tostring(moving), x, y, Scale(), table.concat(costs, " "))
 end

@@ -382,6 +382,16 @@ assert(not ready(ticks[1]) and ready(ticks[2]), "40 energy: Bite ready, Claw not
 assert(math.abs(ticks[1].px - 0.45*150) < 0.01 and math.abs(ticks[2].px - 0.35*150) < 0.01, "ticks sit at cost/max")
 energy=45; fire("UNIT_POWER_FREQUENT","player"); for i=1,2 do assert(ready(ticks[i]), "45 energy: tick "..i.." ready") end
 energy=44; fire("UNIT_POWER_FREQUENT","player"); assert(not ready(ticks[1]) and ready(ticks[2]), "44: Claw not yet")
+local function dimmed() return math.abs(energyBar.color[1]-0.42) < 0.01 end
+assert(not dimmed() and energyBar.color[1]==1, "44: bright (Bite affordable)")
+energy=35; fire("UNIT_POWER_FREQUENT","player"); assert(not dimmed(), "35: bright at Bite's cost")
+energy=34; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed(), "34: dim below the cheapest ability")
+SlashCmdList.MOONGLADE("bar dim"); assert(energyBar.color[1]==1 and MoongladeDB.bar.dim==false, "dim off: bright at 34")
+registered.Moonglade_Bar_dim:SetValue(true); assert(dimmed() and MoongladeDB.bar.dim==nil, "dim on via panel")
+known["Ferocious Bite"]=nil; fire("SPELLS_CHANGED"); assert(dimmed(), "only Claw known: 34 still dim")
+energy=40; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed(), "40 < Claw's 45: dim")
+known.Claw=nil; fire("SPELLS_CHANGED"); assert(energyBar.color[1]==1, "nothing known: never dim")
+known.Claw=true; known["Ferocious Bite"]=true; fire("SPELLS_CHANGED")
 known.Claw=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Claw=true; fire("SPELLS_CHANGED")
 _G.issecretvalue=function(v) return v=="S" end; energy="S"; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player")
 assert(pbar.shown and energyBar.value=="S" and segVals("S"), "secret energy and combo points passed through"); combat(false); _G.issecretvalue=nil; energy=40
@@ -478,6 +488,7 @@ local function flips(slash, var, dbt, key)
 end
 flips("bar", "Moonglade_Bar_enabled", "bar", "enabled")
 flips("bar ticks", "Moonglade_Bar_ticks", "bar", "ticks")
+flips("bar dim", "Moonglade_Bar_dim", "bar", "dim")
 flips("bar glow", "Moonglade_Bar_glow", "bar", "glow")
 flips("swim", "Moonglade_Aquatic_enabled", "aquatic", "enabled")
 flips("swim sound", "Moonglade_Aquatic_sound", "aquatic", "sound")

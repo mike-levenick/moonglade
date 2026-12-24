@@ -85,14 +85,16 @@ top, in the stock energy bar art, and your combo points under it.
 - **Ticks** on the energy bar mark what Claw and Ferocious Bite cost (only if
   you know them, at the cost the game reports, so talents count). A tick is
   muted gold until you have the energy, then turns white.
+- **Dims** (tinted toward slate) while you can't afford even the cheaper of
+  the two, like the mana HUD does.
 - **Combo points** fill in five red slots. At five, a soft gold glow pulses
   around the frame.
 
 It works in combat, when the game hides your exact energy and combo points
 from addons.
 
-- `/mg bar` turns it on or off (on by default). `/mg bar ticks` and
-  `/mg bar glow` turn the ticks and the glow on or off (both on by default).
+- `/mg bar` turns it on or off (on by default). `/mg bar ticks`,
+  `/mg bar dim` and `/mg bar glow` turn those on or off (all on by default).
 - `/mg bar move` lets you drag it (out of combat), showing full combo points
   so you see the glow; `/mg bar scale 1.2` sets its UI scale (0.5 to 3);
   `/mg bar reset` puts back its position and scale.

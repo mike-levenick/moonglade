@@ -209,6 +209,9 @@ local function BarOn() return barOn:GetValue() end
 local _, ticksInit = BarFlag("ticks", "Ability ticks",
     "Marks on the energy bar at what Claw and Ferocious Bite cost. A tick turns white once you can afford it.")
 DependsOn(ticksInit, barInit, BarOn)
+local _, dimInit = BarFlag("dim", "Dim when you can't afford anything",
+    "Tint the energy bar gray while you have less energy than your cheapest ticked ability (Ferocious Bite or Claw).")
+DependsOn(dimInit, barInit, BarOn)
 local _, glowInit = BarFlag("glow", "Glow at five combo points",
     "A soft gold glow around the power bar when you have all five combo points.")
 DependsOn(glowInit, barInit, BarOn)
