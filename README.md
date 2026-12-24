@@ -79,20 +79,21 @@ the two bars don't stack.
 
 ## Power bar
 
-In Cat Form, one small frame sits just under your character: your energy on
-top, in the stock energy bar art, and your combo points under it.
+In Cat Form, your energy sits just under your character, in the stock energy
+bar art, with your combo points in a matching frame right below it.
 
 - **Ticks** on the energy bar mark what Claw and Ferocious Bite cost (only if
   you know them, at the cost the game reports, so talents count). A tick is
   muted gold until you have the energy, then turns white.
 - **Dims** (tinted toward slate) while you can't afford even the cheaper of
   the two, like the mana HUD does.
-- **Combo points** fill in five red slots. At five, they turn gold and pulse.
+- **Combo points** fill in five red slots. At five, a soft gold glow pulses
+  around them.
 - **Clearcasting**: the energy bar turns pale blue and shimmers while your
   next ability is free. The ticks stay put and show white.
 
-Each of those shows inside its own bar, so "five points" and "free ability"
-never look alike.
+The gold glow is only ever around the combo points and the blue only ever in
+the energy bar, so "five points" and "free ability" never look alike.
 
 It works in combat, when the game hides your exact energy and combo points
 from addons.
@@ -101,7 +102,7 @@ from addons.
   `/mg bar dim`, `/mg bar glow` and `/mg bar clearcast` turn those on or off
   (all on by default).
 - `/mg bar move` lets you drag it (out of combat), showing full combo points
-  so you see the gold; `/mg bar scale 1.2` sets its UI scale (0.5 to 3);
+  so you see the glow; `/mg bar scale 1.2` sets its UI scale (0.5 to 3);
   `/mg bar reset` puts back its position and scale.
 
 ## Aquatic Form reminder

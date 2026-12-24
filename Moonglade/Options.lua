@@ -204,7 +204,7 @@ local function BarFlag(key, name, tooltip)
 end
 
 local barOn, barInit = BarFlag("enabled", "Show the power bar",
-    "Your energy with your combo points under it, in one frame below your character, whenever you're in Cat Form.")
+    "Your energy with your combo points right under it, below your character, whenever you're in Cat Form.")
 local function BarOn() return barOn:GetValue() end
 local _, ticksInit = BarFlag("ticks", "Ability ticks",
     "Marks on the energy bar at what Claw and Ferocious Bite cost. A tick turns white once you can afford it.")
@@ -212,8 +212,8 @@ DependsOn(ticksInit, barInit, BarOn)
 local _, dimInit = BarFlag("dim", "Dim when you can't afford anything",
     "Tint the energy bar gray while you have less energy than your cheapest ticked ability (Ferocious Bite or Claw).")
 DependsOn(dimInit, barInit, BarOn)
-local _, glowInit = BarFlag("glow", "Gold at five combo points",
-    "The combo point segments turn gold and pulse when you have all five.")
+local _, glowInit = BarFlag("glow", "Glow at five combo points",
+    "A soft gold glow around the combo points when you have all five.")
 DependsOn(glowInit, barInit, BarOn)
 local _, clearcastInit = BarFlag("clearcast", "Blue on Clearcasting",
     "The energy bar turns pale blue and shimmers while Clearcasting makes your next ability free.")

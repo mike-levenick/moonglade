@@ -1,5 +1,5 @@
--- Power bar: one bronze frame under your character in Cat Form, with your
--- energy on top and your combo points under it.
+-- Power bar: under your character in Cat Form, your energy in one bronze
+-- frame with your combo points in a second one right below it.
 --
 -- Energy: the stock energy bar art. Thin ticks mark what Claw and Ferocious
 -- Bite cost (only if you know them, at the cost the game reports, so talents
@@ -7,8 +7,8 @@
 -- you can afford the ability, then turns white. Below the cheapest of them,
 -- the whole bar dims (tinted toward slate), like the mana HUD does.
 --
--- Combo points: five segments under the energy bar, each a faint red slot
--- that fills in. At five, the segments turn gold and pulse.
+-- Combo points: five segments, each a faint red slot that fills in. At five,
+-- a gold glow (Blizzard's rounded button glow) pulses around the combo frame.
 --
 -- Clearcasting: while it's up the game reports Claw and Ferocious Bite as
 -- free, so a known ability costing 0 is how it's spotted (the aura itself
@@ -16,7 +16,8 @@
 -- fill turns pale blue with a soft shimmer, the ticks stay where they were
 -- (the last real cost) and show white, and the bar doesn't dim.
 --
--- Each state shows inside its own bar, so the two never look alike.
+-- Each state belongs to its own bar (a glow around the combo frame, a color
+-- change inside the energy bar), so the two never look alike.
 --
 -- In combat the client hands addons energy and combo points as "secret
 -- values": they can be displayed but not compared. So nothing here compares
@@ -27,8 +28,9 @@
 --     max energy aren't secret.
 --   - Each combo segment is a StatusBar ranged i-1..i fed the count, so it's
 --     full at i or more points and empty below.
---   - The gold is a second StatusBar over each segment, ranged 4..5: full at
---     five points, empty below. Their parent frame carries the pulse.
+--   - The glow is three StatusBars ranged 4..5 (left end, middle, right end of
+--     Blizzard's button glow), whose fills are the glow itself: drawn at five
+--     points, empty below. Their parent frame carries the pulse.
 --
 -- Settings (ns.db.bar): enabled, ticks, dim, glow and clearcast (off only
 -- when false), pos, scale. /mg bar [on|off|ticks|dim|glow|clearcast|move|
@@ -44,8 +46,15 @@ local WIDTH = 150
 local ENERGY_HEIGHT = 12
 local COMBO_HEIGHT = 8
 local INSET = 3                        -- frame thickness around the bars
-local DIVIDER = 3                      -- between energy and combo points, with a line in it
+local FRAME_GAP = 2                    -- between the energy and combo frames
 local SEGMENT_GAP = 2
+-- The full-combo glow: Blizzard's three-piece yellow button glow (the one
+-- around the talent frame's buttons), drawn around a 22-tall button with
+-- 12 to spare at each end. Scaled to the combo frame's height.
+local GLOW_LEFT = "newplayertutorial-yellowGlow-redbutton-left"
+local GLOW_MIDDLE = "newplayertutorial-yellowGlow-redbutton-middle"
+local GLOW_RIGHT = "newplayertutorial-yellowGlow-redbutton-right"
+local GLOW_BUTTON_HEIGHT, GLOW_OUTSET = 22, 12
 local DEFAULT_X, DEFAULT_Y = 0, -140   -- just under your character
 local DEFAULT_SCALE = 1
 local MIN_SCALE, MAX_SCALE = 0.5, 3
@@ -58,10 +67,8 @@ local BRONZE = { 0.80, 0.52, 0.22 }
 local BACKGROUND = { 0.10, 0.08, 0.06, 0.9 }
 local COMBO_RED = { 0.85, 0.16, 0.10 }
 local COMBO_SLOT = { 0.30, 0.07, 0.05, 0.8 }    -- an empty combo point
-local COMBO_GOLD = { 1.00, 0.80, 0.15 }         -- all five
 local CLEARCAST_FILL = { 0.55, 0.82, 1.00 }     -- the energy art, desaturated, tinted pale blue
 local CLEARCAST_SHEEN = { 0.60, 0.85, 1.00, 0.45 }
-local DIVIDER_LINE = { 0.80, 0.52, 0.22, 0.6 }  -- the frame's bronze, softer
 local TICK_MUTED = { 0.85, 0.72, 0.40, 0.55 }   -- the mana HUD's notch gold
 local TICK_READY = { 1.00, 1.00, 1.00, 1.00 }
 local ENERGY_NORMAL = { 1, 1, 1 }               -- the energy art as it is
@@ -73,8 +80,8 @@ local ABILITIES = {
     { name = "Ferocious Bite" },
 }
 
-local root, frame, energyBar, energyFill, sheenLayer, goldLayer, moveLabel
-local segments, golds, ticks = {}, {}, {}
+local root, energyFrame, comboFrame, energyBar, energyFill, sheenLayer, glowLayer, moveLabel
+local segments, glowPieces, ticks = {}, {}, {}
 local moving, dragging = false, false
 local tickCurves, dimCurve, curveKey
 local lastCosts = {}                  -- each ability's last real (non-zero) cost
@@ -129,7 +136,7 @@ local function EnergyCost(name)
     return nil, true
 end
 
--- The bronze-bordered frame, like the floating mana HUD's.
+-- A bronze-bordered frame, like the floating mana HUD's.
 local function Framed(parent, height)
     local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     frame:SetSize(WIDTH + INSET * 2, height)
@@ -142,6 +149,28 @@ local function Framed(parent, height)
         frame:SetBackdropBorderColor(BRONZE[1], BRONZE[2], BRONZE[3])
     end
     return frame
+end
+
+-- An atlas's own size, or nil if the game can't say.
+local function AtlasSize(atlas)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
+    local ok, info = pcall(C_Texture.GetAtlasInfo, atlas)
+    if ok and info and info.width and info.height and info.width > 0 and info.height > 0 then
+        return info.width, info.height
+    end
+end
+
+-- One piece of the full-combo glow: a StatusBar ranged 4..5 whose fill is
+-- the glow art, so it's drawn at five points and empty below.
+local function GlowPiece(atlas)
+    local piece = CreateFrame("StatusBar", nil, glowLayer)
+    piece:SetStatusBarTexture(atlas)
+    piece:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
+    piece:SetValue(0)
+    local fill = piece:GetStatusBarTexture()
+    if fill then fill:SetBlendMode("ADD") end
+    glowPieces[#glowPieces + 1] = piece
+    return piece
 end
 
 -- A looping alpha pulse on a layer, running whenever the layer is shown
@@ -159,9 +188,10 @@ local function Pulse(layer, low, seconds)
 end
 
 local function Build()
-    local height = INSET + ENERGY_HEIGHT + DIVIDER + COMBO_HEIGHT + INSET
+    local energyH = INSET * 2 + ENERGY_HEIGHT
+    local comboH = INSET * 2 + COMBO_HEIGHT
     root = CreateFrame("Frame", "MoongladePowerBar", UIParent)
-    root:SetSize(WIDTH + INSET * 2, height)
+    root:SetSize(WIDTH + INSET * 2, energyH + FRAME_GAP + comboH)
     root:SetFrameStrata("MEDIUM")
     root:EnableMouse(false)
     root:SetMovable(true)
@@ -169,13 +199,17 @@ local function Build()
     root:RegisterForDrag("LeftButton")
     root:Hide()
 
-    frame = Framed(root, height)
-    frame:SetFrameLevel(root:GetFrameLevel() + 5)
-    frame:SetPoint("CENTER", root, "CENTER", 0, 0)
+    -- The glow's layer sits under both frames, so its inner part tucks under
+    -- the combo frame and the part reaching up tucks under the energy frame.
+    glowLayer = CreateFrame("Frame", nil, root)
+    glowLayer:SetFrameLevel(root:GetFrameLevel() + 1)
 
     -- Energy, on top.
-    energyBar = CreateFrame("StatusBar", nil, frame)
-    energyBar:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET, -INSET)
+    energyFrame = Framed(root, energyH)
+    energyFrame:SetFrameLevel(root:GetFrameLevel() + 5)
+    energyFrame:SetPoint("TOP", root, "TOP", 0, 0)
+    energyBar = CreateFrame("StatusBar", nil, energyFrame)
+    energyBar:SetPoint("TOPLEFT", energyFrame, "TOPLEFT", INSET, -INSET)
     energyBar:SetSize(WIDTH, ENERGY_HEIGHT)
     energyBar:SetStatusBarTexture(ENERGY_FILL)
     energyBar:SetMinMaxValues(0, 100)
@@ -184,7 +218,7 @@ local function Build()
 
     -- Clearcasting's shimmer: a soft pale blue sheen over the filled part of
     -- the bar (anchored to the fill, so it follows your energy).
-    sheenLayer = CreateFrame("Frame", nil, frame)
+    sheenLayer = CreateFrame("Frame", nil, energyFrame)
     sheenLayer:SetAllPoints(energyBar)
     sheenLayer:SetFrameLevel(energyBar:GetFrameLevel() + 1)
     sheenLayer:Hide()
@@ -197,7 +231,7 @@ local function Build()
 
     -- Ticks sit on their own frame above the fill, short of the bar's top and
     -- bottom edges (like the mana HUD's notches).
-    local tickLayer = CreateFrame("Frame", nil, frame)
+    local tickLayer = CreateFrame("Frame", nil, energyFrame)
     tickLayer:SetAllPoints(energyBar)
     tickLayer:SetFrameLevel(energyBar:GetFrameLevel() + 2)
     for i in ipairs(ABILITIES) do
@@ -209,24 +243,16 @@ local function Build()
         ticks[i] = tick
     end
 
-    -- A thin bronze line between energy and combo points.
-    local line = frame:CreateTexture(nil, "ARTWORK")
-    line:SetTexture(WHITE)
-    line:SetVertexColor(DIVIDER_LINE[1], DIVIDER_LINE[2], DIVIDER_LINE[3], DIVIDER_LINE[4])
-    line:SetSize(WIDTH, 1)
-    line:SetPoint("TOP", energyBar, "BOTTOM", 0, -math.floor(DIVIDER / 2))
-
-    -- Combo points, below: an empty slot per point, filled in as you gain
-    -- them. The gold for all five sits on its own layer above, so one pulse
-    -- covers all five.
-    goldLayer = CreateFrame("Frame", nil, frame)
-    goldLayer:SetAllPoints(frame)
-    goldLayer:SetFrameLevel(frame:GetFrameLevel() + 3)
+    -- Combo points, in their own frame right below: an empty slot per point,
+    -- filled in as you gain them.
+    comboFrame = Framed(root, comboH)
+    comboFrame:SetFrameLevel(root:GetFrameLevel() + 5)
+    comboFrame:SetPoint("TOP", energyFrame, "BOTTOM", 0, -FRAME_GAP)
     local segmentWidth = (WIDTH - (MAX_POINTS - 1) * SEGMENT_GAP) / MAX_POINTS
     for i = 1, MAX_POINTS do
-        local segment = CreateFrame("StatusBar", nil, frame)
+        local segment = CreateFrame("StatusBar", nil, comboFrame)
         segment:SetSize(segmentWidth, COMBO_HEIGHT)
-        segment:SetPoint("TOPLEFT", energyBar, "BOTTOMLEFT", (i - 1) * (segmentWidth + SEGMENT_GAP), -DIVIDER)
+        segment:SetPoint("TOPLEFT", comboFrame, "TOPLEFT", INSET + (i - 1) * (segmentWidth + SEGMENT_GAP), -INSET)
         local slot = segment:CreateTexture(nil, "BACKGROUND")
         slot:SetTexture(WHITE)
         slot:SetVertexColor(COMBO_SLOT[1], COMBO_SLOT[2], COMBO_SLOT[3], COMBO_SLOT[4])
@@ -236,16 +262,29 @@ local function Build()
         segment:SetMinMaxValues(i - 1, i)
         segment:SetValue(0)
         segments[i] = segment
-
-        local gold = CreateFrame("StatusBar", nil, goldLayer)
-        gold:SetAllPoints(segment)
-        gold:SetStatusBarTexture(BAR_TEXTURE)
-        gold:SetStatusBarColor(COMBO_GOLD[1], COMBO_GOLD[2], COMBO_GOLD[3])
-        gold:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
-        gold:SetValue(0)
-        golds[i] = gold
     end
-    Pulse(goldLayer, 0.45, 0.8)
+
+    -- The full-combo glow around the combo frame, sized like Blizzard's
+    -- around a button: the combo frame stands in for their 22-tall button,
+    -- so everything scales by its height / 22. Fallback sizes if the atlas
+    -- can't be measured.
+    local k = comboH / GLOW_BUTTON_HEIGHT
+    local capW, glowH = AtlasSize(GLOW_LEFT)
+    capW, glowH = (capW or 24) * k, (glowH or 48) * k
+    local outset = GLOW_OUTSET * k
+    glowLayer:SetPoint("LEFT", comboFrame, "LEFT", -outset, 0)
+    glowLayer:SetPoint("RIGHT", comboFrame, "RIGHT", outset, 0)
+    glowLayer:SetHeight(glowH)
+    local left = GlowPiece(GLOW_LEFT)
+    left:SetPoint("LEFT", glowLayer, "LEFT", 0, 0)
+    left:SetSize(capW, glowH)
+    local right = GlowPiece(GLOW_RIGHT)
+    right:SetPoint("RIGHT", glowLayer, "RIGHT", 0, 0)
+    right:SetSize((AtlasSize(GLOW_RIGHT) or capW / k) * k, glowH)
+    local middle = GlowPiece(GLOW_MIDDLE)
+    middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
+    middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
+    Pulse(glowLayer, 0.35, 0.8)
 
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 4)
@@ -351,8 +390,8 @@ end
 
 local function SetPoints(count)
     for _, segment in ipairs(segments) do segment:SetValue(count) end
-    for _, gold in ipairs(golds) do gold:SetValue(count) end
-    goldLayer:SetShown(not (Settings() and Settings().glow == false))
+    for _, piece in ipairs(glowPieces) do piece:SetValue(count) end
+    glowLayer:SetShown(not (Settings() and Settings().glow == false))
 end
 
 local function Update()
@@ -478,7 +517,7 @@ local function Command(arg)
         Toggle(settings, "clearcast", "power bar Clearcasting shimmer")
         return
     elseif arg == "glow" then
-        Toggle(settings, "glow", "power bar gold at five combo points")
+        Toggle(settings, "glow", "power bar glow at five combo points")
         return
     elseif arg == "move" then
         if moving then

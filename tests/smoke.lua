@@ -363,20 +363,18 @@ _G.GetComboPoints=function(u,t) assert(u=="player" and t=="target") return cp en
 _G.UnitExists=function(u) return u=="target" and hasTarget end
 _G.UnitCanAttack=function(a,b) return hasTarget and hostile end
 local pbar = _G.MoongladePowerBar; assert(pbar, "power bar frame")
-local energyBar, segments, golds = nil, {}, {}
+local energyBar, segments, golds = nil, {}, {}   -- golds: the glow pieces at five
 for _, f in ipairs(frames) do
   if f.ftype=="StatusBar" and f.parent and f.parent.parent==pbar then
     if f.tex=="UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy" then energyBar=f
-    elseif f.tex=="Interface\\TargetingFrame\\UI-StatusBar" then segments[#segments+1]=f end
+    elseif f.tex=="Interface\\TargetingFrame\\UI-StatusBar" then segments[#segments+1]=f
+    elseif f.tex and f.tex:match("^newplayertutorial%-yellowGlow") then golds[#golds+1]=f end
   end
 end
--- The gold for five points: a StatusBar over each segment, on its own layer.
-for _, f in ipairs(frames) do
-  if f.ftype=="StatusBar" and f.parent and f.parent.parent==energyBar.parent and f.parent~=pbar then golds[#golds+1]=f end
-end
-assert(energyBar and #segments==5 and #golds==5, "energy bar, 5 combo segments, 5 gold overlays")
+assert(energyBar and #segments==5 and #golds==3, "energy bar, 5 combo segments, 3 glow pieces")
+assert(energyBar.parent ~= segments[1].parent, "energy and combo points in separate frames")
 for i, sg in ipairs(segments) do assert(sg.min==i-1 and sg.max==i, "segment "..i.." ranged i-1..i") end
-for _, g in ipairs(golds) do assert(g.min==4 and g.max==5, "gold ranged 4..5") end
+for _, g in ipairs(golds) do assert(g.min==4 and g.max==5, "glow piece ranged 4..5") end
 local goldLayer = golds[1].parent
 local tickLayer
 for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.ftype=="Frame" and f.kids and #f.kids==2 then tickLayer=f end end
@@ -416,7 +414,7 @@ for _, mode in ipairs({ "0", "none" }) do
   assert(ccLayer.shown and blueFill(), mode..": clearcast sheen on, fill pale blue "..ns.BarStatus())
   assert(ready(ticks[1]) and ready(ticks[2]) and ticks[1].px==clawX, mode..": ticks stay at their cost, white")
   assert(not dimmed(), mode..": no dim while it's free")
-  assert(goldLayer.shown, mode..": the combo gold layer is separate")
+  assert(goldLayer.shown, mode..": the combo glow layer is separate")
   clearcast = false; fire("UNIT_AURA","player")
   assert(not ccLayer.shown and not fill.desat and dimmed() and not ready(ticks[1]), mode..": back to normal")
 end

@@ -22,8 +22,8 @@ development). Slash command: `/mg` or `/moonglade`.
 - Power bar: in Cat Form, your energy under your character with ticks at
   what Claw and Ferocious Bite cost (each turns white once you can afford
   it; the bar dims while you can't afford either), and your combo points
-  below it in the same frame. The combo points turn gold at five, and the
-  energy bar turns pale blue while Clearcasting makes your next ability free. `/mg bar` toggles it;
+  right below it. The combo points glow gold at five, and the energy bar
+  turns pale blue while Clearcasting makes your next ability free. `/mg bar` toggles it;
   `/mg bar ticks`, `dim`, `glow` and `clearcast` toggle the extras;
   `/mg bar move` drags it and `/mg bar scale` sizes it.
 - Aquatic Form reminder: "Hey dummy, go Aquatic Form!" after a couple of
