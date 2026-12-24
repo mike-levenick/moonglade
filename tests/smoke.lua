@@ -361,12 +361,12 @@ for _, f in ipairs(frames) do
   if f.ftype=="StatusBar" and f.parent and f.parent.parent==pbar then
     if f.tex=="UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy" then energyBar=f
     elseif f.tex=="Interface\\TargetingFrame\\UI-StatusBar" then segments[#segments+1]=f
-    elseif f.tex=="Interface\\Buttons\\WHITE8X8" then sides[#sides+1]=f end
+    elseif f.tex and f.tex:match("^newplayertutorial%-yellowGlow") then sides[#sides+1]=f end
   end
 end
-assert(energyBar and #segments==5 and #sides==4, "energy bar, 5 combo segments, 4 glow sides")
+assert(energyBar and #segments==5 and #sides==3, "energy bar, 5 combo segments, 3 glow pieces")
 for i, sg in ipairs(segments) do assert(sg.min==i-1 and sg.max==i, "segment "..i.." ranged i-1..i") end
-for _, sd in ipairs(sides) do assert(sd.min==4 and sd.max==5, "glow side ranged 4..5") end
+for _, sd in ipairs(sides) do assert(sd.min==4 and sd.max==5, "glow piece ranged 4..5") end
 local glowLayer = sides[1].parent
 local tickLayer
 for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.ftype=="Frame" and f.kids and #f.kids==2 then tickLayer=f end end

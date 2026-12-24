@@ -19,9 +19,9 @@
 --     max energy aren't secret.
 --   - Each combo segment is a StatusBar ranged i-1..i fed the count, so it's
 --     full at i or more points and empty below.
---   - The glow is four StatusBars ranged 4..5 (one per side), whose fills are
---     the glow itself: drawn at five points, empty below. Their parent frame
---     carries the pulse.
+--   - The glow is three StatusBars ranged 4..5 (left end, middle, right end of
+--     Blizzard's button glow), whose fills are the glow itself: drawn at five
+--     points, empty below. Their parent frame carries the pulse.
 --
 -- Settings (ns.db.bar): enabled, ticks, dim and glow (off only when false),
 -- pos, scale. /mg bar [on|off|ticks|dim|glow|move|reset|scale N], or the
@@ -39,7 +39,13 @@ local COMBO_HEIGHT = 8
 local INSET = 3                        -- frame thickness around the bars
 local DIVIDER = 3                      -- between energy and combo points, with a line in it
 local SEGMENT_GAP = 2
-local GLOW = 7                         -- how far the full-combo glow reaches
+-- The full-combo glow: Blizzard's three-piece yellow button glow (the one
+-- around the talent frame's buttons), drawn around a 22-tall button with
+-- 12 to spare at each end. Scaled up to our frame's height.
+local GLOW_LEFT = "newplayertutorial-yellowGlow-redbutton-left"
+local GLOW_MIDDLE = "newplayertutorial-yellowGlow-redbutton-middle"
+local GLOW_RIGHT = "newplayertutorial-yellowGlow-redbutton-right"
+local GLOW_BUTTON_HEIGHT, GLOW_OUTSET = 22, 12
 local DEFAULT_X, DEFAULT_Y = 0, -140   -- just under your character
 local DEFAULT_SCALE = 1
 local MIN_SCALE, MAX_SCALE = 0.5, 3
@@ -53,7 +59,6 @@ local BACKGROUND = { 0.10, 0.08, 0.06, 0.9 }
 local COMBO_RED = { 0.85, 0.16, 0.10 }
 local COMBO_SLOT = { 0.30, 0.07, 0.05, 0.8 }    -- an empty combo point
 local DIVIDER_LINE = { 0.80, 0.52, 0.22, 0.6 }  -- the frame's bronze, softer
-local GLOW_GOLD = { 1.00, 0.82, 0.20 }
 local TICK_MUTED = { 0.85, 0.72, 0.40, 0.55 }   -- the mana HUD's notch gold
 local TICK_READY = { 1.00, 1.00, 1.00, 1.00 }
 local ENERGY_NORMAL = { 1, 1, 1 }               -- the energy art as it is
@@ -66,7 +71,7 @@ local ABILITIES = {
 }
 
 local root, frame, energyBar, glowLayer, moveLabel
-local segments, glowSides, ticks = {}, {}, {}
+local segments, glowPieces, ticks = {}, {}, {}
 local moving, dragging = false, false
 local tickCurves, dimCurve, curveKey
 local lastEnergy = "hidden"
@@ -131,25 +136,26 @@ local function Framed(parent, height)
     return frame
 end
 
--- One side of the full-combo glow: a StatusBar ranged 4..5 whose fill is a
--- gold gradient, fading out away from the frame.
-local function GlowSide(orientation, fadeTowardMin)
-    local side = CreateFrame("StatusBar", nil, glowLayer)
-    side:SetStatusBarTexture(WHITE)
-    side:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
-    side:SetValue(0)
-    local fill = side:GetStatusBarTexture()
-    if fill and fill.SetGradient and CreateColor then
-        local solid = CreateColor(GLOW_GOLD[1], GLOW_GOLD[2], GLOW_GOLD[3], 0.75)
-        local clear = CreateColor(GLOW_GOLD[1], GLOW_GOLD[2], GLOW_GOLD[3], 0)
-        if fadeTowardMin then
-            fill:SetGradient(orientation, clear, solid)
-        else
-            fill:SetGradient(orientation, solid, clear)
-        end
+-- An atlas's own size, or nil if the game can't say.
+local function AtlasSize(atlas)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then return nil end
+    local ok, info = pcall(C_Texture.GetAtlasInfo, atlas)
+    if ok and info and info.width and info.height and info.width > 0 and info.height > 0 then
+        return info.width, info.height
     end
-    glowSides[#glowSides + 1] = side
-    return side
+end
+
+-- One piece of the full-combo glow: a StatusBar ranged 4..5 whose fill is
+-- the glow art, so it's drawn at five points and empty below.
+local function GlowPiece(atlas)
+    local piece = CreateFrame("StatusBar", nil, glowLayer)
+    piece:SetStatusBarTexture(atlas)
+    piece:SetMinMaxValues(MAX_POINTS - 1, MAX_POINTS)
+    piece:SetValue(0)
+    local fill = piece:GetStatusBarTexture()
+    if fill then fill:SetBlendMode("ADD") end
+    glowPieces[#glowPieces + 1] = piece
+    return piece
 end
 
 local function Build()
@@ -163,11 +169,10 @@ local function Build()
     root:RegisterForDrag("LeftButton")
     root:Hide()
 
-    -- The glow's layer sits under the frame, so its inner edge tucks under
-    -- the border. Its sides are added below.
+    -- The glow's layer sits under the frame, so only the part outside the
+    -- border shows. Its pieces are added below.
     glowLayer = CreateFrame("Frame", nil, root)
     glowLayer:SetFrameLevel(root:GetFrameLevel() + 1)
-    glowLayer:SetAllPoints(root)
 
     frame = Framed(root, height)
     frame:SetFrameLevel(root:GetFrameLevel() + 5)
@@ -219,24 +224,26 @@ local function Build()
         segments[i] = segment
     end
 
-    -- The full-combo glow, around the outside of the frame. Top and bottom
-    -- run the full width plus the corners; left and right fill in between.
-    local top = GlowSide("VERTICAL", false)       -- solid at the bottom (the frame), clear at the top
-    top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -GLOW, 0)
-    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", GLOW, 0)
-    top:SetHeight(GLOW)
-    local bottom = GlowSide("VERTICAL", true)
-    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -GLOW, 0)
-    bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", GLOW, 0)
-    bottom:SetHeight(GLOW)
-    local left = GlowSide("HORIZONTAL", true)     -- clear at the left, solid at the frame
-    left:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
-    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 0, 0)
-    left:SetWidth(GLOW)
-    local right = GlowSide("HORIZONTAL", false)
-    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
-    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 0, 0)
-    right:SetWidth(GLOW)
+    -- The full-combo glow around the frame, sized like Blizzard's around a
+    -- button: our frame stands in for their 22-tall button, so everything
+    -- scales by height / 22. Fallback sizes if the atlas can't be measured.
+    local k = height / GLOW_BUTTON_HEIGHT
+    local capW, glowH = AtlasSize(GLOW_LEFT)
+    capW, glowH = (capW or 24) * k, (glowH or 48) * k
+    local outset = GLOW_OUTSET * k
+    glowLayer:ClearAllPoints()
+    glowLayer:SetPoint("LEFT", frame, "LEFT", -outset, 0)
+    glowLayer:SetPoint("RIGHT", frame, "RIGHT", outset, 0)
+    glowLayer:SetHeight(glowH)
+    local left = GlowPiece(GLOW_LEFT)
+    left:SetPoint("LEFT", glowLayer, "LEFT", 0, 0)
+    left:SetSize(capW, glowH)
+    local right = GlowPiece(GLOW_RIGHT)
+    right:SetPoint("RIGHT", glowLayer, "RIGHT", 0, 0)
+    right:SetSize((AtlasSize(GLOW_RIGHT) or capW / k) * k, glowH)
+    local middle = GlowPiece(GLOW_MIDDLE)
+    middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
+    middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
 
     local pulse = glowLayer:CreateAnimationGroup()
     pulse:SetLooping("BOUNCE")
@@ -335,7 +342,7 @@ end
 
 local function SetPoints(count)
     for _, segment in ipairs(segments) do segment:SetValue(count) end
-    for _, side in ipairs(glowSides) do side:SetValue(count) end
+    for _, piece in ipairs(glowPieces) do piece:SetValue(count) end
     glowLayer:SetShown(not (Settings() and Settings().glow == false))
 end
 
