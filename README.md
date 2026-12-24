@@ -79,15 +79,14 @@ the two bars don't stack.
 
 ## Power bar
 
-In Cat Form, an energy bar sits just under your character, in the stock
-energy bar art, with your combo points in a second bar below it.
+In Cat Form, one small frame sits just under your character: your energy on
+top, in the stock energy bar art, and your combo points under it.
 
 - **Ticks** on the energy bar mark what Claw and Ferocious Bite cost (only if
   you know them, at the cost the game reports, so talents count). A tick is
-  muted gold until you have the energy, then turns white. Claw's tick reaches
-  up past the bar; Bite's reaches down toward the combo points.
-- **Combo points** fill five red segments. At five, a soft gold glow pulses
-  around the combo point bar.
+  muted gold until you have the energy, then turns white.
+- **Combo points** fill in five red slots. At five, a soft gold glow pulses
+  around the frame.
 
 It works in combat, when the game hides your exact energy and combo points
 from addons.

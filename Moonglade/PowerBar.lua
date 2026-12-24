@@ -1,14 +1,13 @@
--- Power bar: an energy bar under your character in Cat Form, with a combo
--- point bar below it.
+-- Power bar: one bronze frame under your character in Cat Form, with your
+-- energy on top and your combo points under it.
 --
 -- Energy: the stock energy bar art. Thin ticks mark what Claw and Ferocious
 -- Bite cost (only if you know them, at the cost the game reports, so talents
--- count). A tick is muted until you can afford the ability, then turns white.
--- The builder's tick (Claw) reaches up past the bar, the finisher's (Bite)
--- reaches down toward the combo points.
+-- count), inside the bar like the mana HUD's notches. A tick is muted until
+-- you can afford the ability, then turns white.
 --
--- Combo points: five segments in a rectangle under the energy bar. At five,
--- a soft gold glow pulses around the whole combo bar.
+-- Combo points: five segments under the energy bar, each a faint red slot
+-- that fills in. At five, a soft gold glow pulses around the whole frame.
 --
 -- In combat the client hands addons energy and combo points as "secret
 -- values": they can be displayed but not compared. So nothing here compares
@@ -35,11 +34,10 @@ local MAX_POINTS = 5
 local WIDTH = 150
 local ENERGY_HEIGHT = 12
 local COMBO_HEIGHT = 8
-local INSET = 3                        -- frame thickness around each bar
-local BAR_GAP = 2                      -- between the energy and combo frames
+local INSET = 3                        -- frame thickness around the bars
+local DIVIDER = 3                      -- between energy and combo points, with a line in it
 local SEGMENT_GAP = 2
 local GLOW = 7                         -- how far the full-combo glow reaches
-local TICK_REACH = 4                   -- how far a tick sticks out past the bar
 local DEFAULT_X, DEFAULT_Y = 0, -140   -- just under your character
 local DEFAULT_SCALE = 1
 local MIN_SCALE, MAX_SCALE = 0.5, 3
@@ -51,18 +49,19 @@ local ENERGY_FILL = "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy"   -- the sto
 local BRONZE = { 0.80, 0.52, 0.22 }
 local BACKGROUND = { 0.10, 0.08, 0.06, 0.9 }
 local COMBO_RED = { 0.85, 0.16, 0.10 }
+local COMBO_SLOT = { 0.30, 0.07, 0.05, 0.8 }    -- an empty combo point
+local DIVIDER_LINE = { 0.80, 0.52, 0.22, 0.6 }  -- the frame's bronze, softer
 local GLOW_GOLD = { 1.00, 0.82, 0.20 }
 local TICK_MUTED = { 0.85, 0.72, 0.40, 0.55 }   -- the mana HUD's notch gold
 local TICK_READY = { 1.00, 1.00, 1.00, 1.00 }
 
--- The abilities that get a tick. kind "builder" ticks reach up, "finisher"
--- ticks reach down.
+-- The abilities that get a tick.
 local ABILITIES = {
-    { name = "Claw",           kind = "builder" },
-    { name = "Ferocious Bite", kind = "finisher" },
+    { name = "Claw" },
+    { name = "Ferocious Bite" },
 }
 
-local root, energyFrame, energyBar, comboFrame, glowLayer, moveLabel
+local root, frame, energyBar, glowLayer, moveLabel
 local segments, glowSides, ticks = {}, {}, {}
 local moving, dragging = false, false
 local tickCurves, curveKey
@@ -113,10 +112,10 @@ local function EnergyCost(name)
     return nil
 end
 
--- A bronze-bordered frame like the floating mana HUD's, holding a bar.
+-- The bronze-bordered frame, like the floating mana HUD's.
 local function Framed(parent, height)
     local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    frame:SetSize(WIDTH + INSET * 2, height + INSET * 2)
+    frame:SetSize(WIDTH + INSET * 2, height)
     if frame.SetBackdrop then
         frame:SetBackdrop({
             bgFile = WHITE, edgeFile = BORDER, edgeSize = 8,
@@ -129,7 +128,7 @@ local function Framed(parent, height)
 end
 
 -- One side of the full-combo glow: a StatusBar ranged 4..5 whose fill is a
--- gold gradient, fading out away from the combo bar.
+-- gold gradient, fading out away from the frame.
 local function GlowSide(orientation, fadeTowardMin)
     local side = CreateFrame("StatusBar", nil, glowLayer)
     side:SetStatusBarTexture(WHITE)
@@ -150,10 +149,9 @@ local function GlowSide(orientation, fadeTowardMin)
 end
 
 local function Build()
-    local comboTotal = COMBO_HEIGHT + INSET * 2
-    local energyTotal = ENERGY_HEIGHT + INSET * 2
+    local height = INSET + ENERGY_HEIGHT + DIVIDER + COMBO_HEIGHT + INSET
     root = CreateFrame("Frame", "MoongladePowerBar", UIParent)
-    root:SetSize(WIDTH + INSET * 2, energyTotal + BAR_GAP + comboTotal)
+    root:SetSize(WIDTH + INSET * 2, height)
     root:SetFrameStrata("MEDIUM")
     root:EnableMouse(false)
     root:SetMovable(true)
@@ -161,44 +159,55 @@ local function Build()
     root:RegisterForDrag("LeftButton")
     root:Hide()
 
-    -- The glow's layer sits under both framed bars, so the part that reaches
-    -- up toward the energy bar tucks behind it. Its sides are added below.
+    -- The glow's layer sits under the frame, so its inner edge tucks under
+    -- the border. Its sides are added below.
     glowLayer = CreateFrame("Frame", nil, root)
     glowLayer:SetFrameLevel(root:GetFrameLevel() + 1)
+    glowLayer:SetAllPoints(root)
 
-    -- Energy.
-    energyFrame = Framed(root, ENERGY_HEIGHT)
-    energyFrame:SetFrameLevel(root:GetFrameLevel() + 5)
-    energyFrame:SetPoint("TOP", root, "TOP", 0, 0)
-    energyBar = CreateFrame("StatusBar", nil, energyFrame)
-    energyBar:SetPoint("TOPLEFT", INSET, -INSET)
-    energyBar:SetPoint("BOTTOMRIGHT", -INSET, INSET)
+    frame = Framed(root, height)
+    frame:SetFrameLevel(root:GetFrameLevel() + 5)
+    frame:SetPoint("CENTER", root, "CENTER", 0, 0)
+
+    -- Energy, on top.
+    energyBar = CreateFrame("StatusBar", nil, frame)
+    energyBar:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET, -INSET)
+    energyBar:SetSize(WIDTH, ENERGY_HEIGHT)
     energyBar:SetStatusBarTexture(ENERGY_FILL)
     energyBar:SetMinMaxValues(0, 100)
     energyBar:SetValue(0)
 
-    -- Ticks sit on their own frame above the fill and the frame's border.
-    local tickLayer = CreateFrame("Frame", nil, energyFrame)
+    -- Ticks sit on their own frame above the fill, short of the bar's top and
+    -- bottom edges (like the mana HUD's notches).
+    local tickLayer = CreateFrame("Frame", nil, frame)
     tickLayer:SetAllPoints(energyBar)
     tickLayer:SetFrameLevel(energyBar:GetFrameLevel() + 2)
-    for i, ability in ipairs(ABILITIES) do
+    for i in ipairs(ABILITIES) do
         local tick = tickLayer:CreateTexture(nil, "OVERLAY")
         tick:SetTexture(WHITE)
-        tick:SetSize(1, ENERGY_HEIGHT + TICK_REACH)
+        tick:SetSize(1, ENERGY_HEIGHT - 4)
         tick:SetVertexColor(TICK_MUTED[1], TICK_MUTED[2], TICK_MUTED[3], TICK_MUTED[4])
         tick:Hide()
         ticks[i] = tick
     end
 
-    -- Combo points.
-    comboFrame = Framed(root, COMBO_HEIGHT)
-    comboFrame:SetFrameLevel(root:GetFrameLevel() + 5)
-    comboFrame:SetPoint("TOP", energyFrame, "BOTTOM", 0, -BAR_GAP)
+    -- A thin bronze line between energy and combo points.
+    local line = frame:CreateTexture(nil, "ARTWORK")
+    line:SetTexture(WHITE)
+    line:SetVertexColor(DIVIDER_LINE[1], DIVIDER_LINE[2], DIVIDER_LINE[3], DIVIDER_LINE[4])
+    line:SetSize(WIDTH, 1)
+    line:SetPoint("TOP", energyBar, "BOTTOM", 0, -math.floor(DIVIDER / 2))
+
+    -- Combo points, below: an empty slot per point, filled in as you gain them.
     local segmentWidth = (WIDTH - (MAX_POINTS - 1) * SEGMENT_GAP) / MAX_POINTS
     for i = 1, MAX_POINTS do
-        local segment = CreateFrame("StatusBar", nil, comboFrame)
+        local segment = CreateFrame("StatusBar", nil, frame)
         segment:SetSize(segmentWidth, COMBO_HEIGHT)
-        segment:SetPoint("TOPLEFT", comboFrame, "TOPLEFT", INSET + (i - 1) * (segmentWidth + SEGMENT_GAP), -INSET)
+        segment:SetPoint("TOPLEFT", energyBar, "BOTTOMLEFT", (i - 1) * (segmentWidth + SEGMENT_GAP), -DIVIDER)
+        local slot = segment:CreateTexture(nil, "BACKGROUND")
+        slot:SetTexture(WHITE)
+        slot:SetVertexColor(COMBO_SLOT[1], COMBO_SLOT[2], COMBO_SLOT[3], COMBO_SLOT[4])
+        slot:SetAllPoints()
         segment:SetStatusBarTexture(BAR_TEXTURE)
         segment:SetStatusBarColor(COMBO_RED[1], COMBO_RED[2], COMBO_RED[3])
         segment:SetMinMaxValues(i - 1, i)
@@ -206,25 +215,23 @@ local function Build()
         segments[i] = segment
     end
 
-    -- The full-combo glow, around the outside of the combo frame. Top and
-    -- bottom run the full width plus the corners; left and right fill in
-    -- between.
-    glowLayer:SetAllPoints(comboFrame)
-    local top = GlowSide("VERTICAL", false)       -- solid at the bottom (the bar), clear at the top
-    top:SetPoint("BOTTOMLEFT", comboFrame, "TOPLEFT", -GLOW, 0)
-    top:SetPoint("BOTTOMRIGHT", comboFrame, "TOPRIGHT", GLOW, 0)
+    -- The full-combo glow, around the outside of the frame. Top and bottom
+    -- run the full width plus the corners; left and right fill in between.
+    local top = GlowSide("VERTICAL", false)       -- solid at the bottom (the frame), clear at the top
+    top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -GLOW, 0)
+    top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", GLOW, 0)
     top:SetHeight(GLOW)
     local bottom = GlowSide("VERTICAL", true)
-    bottom:SetPoint("TOPLEFT", comboFrame, "BOTTOMLEFT", -GLOW, 0)
-    bottom:SetPoint("TOPRIGHT", comboFrame, "BOTTOMRIGHT", GLOW, 0)
+    bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -GLOW, 0)
+    bottom:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", GLOW, 0)
     bottom:SetHeight(GLOW)
-    local left = GlowSide("HORIZONTAL", true)     -- clear at the left, solid at the bar
-    left:SetPoint("TOPRIGHT", comboFrame, "TOPLEFT", 0, 0)
-    left:SetPoint("BOTTOMRIGHT", comboFrame, "BOTTOMLEFT", 0, 0)
+    local left = GlowSide("HORIZONTAL", true)     -- clear at the left, solid at the frame
+    left:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
+    left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", 0, 0)
     left:SetWidth(GLOW)
     local right = GlowSide("HORIZONTAL", false)
-    right:SetPoint("TOPLEFT", comboFrame, "TOPRIGHT", 0, 0)
-    right:SetPoint("BOTTOMLEFT", comboFrame, "BOTTOMRIGHT", 0, 0)
+    right:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
+    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 0, 0)
     right:SetWidth(GLOW)
 
     local pulse = glowLayer:CreateAnimationGroup()
@@ -285,17 +292,11 @@ local function UpdateTicks(maxEnergy)
     for i, ability in ipairs(ABILITIES) do costs[i] = EnergyCost(ability.name) end
     local canColor = C_CurveUtil and UnitPowerPercent and CreateColor and Enum and Enum.LuaCurveType
     if canColor then UpdateTickCurves(maxEnergy, costs) end
-    local width = WIDTH
-    for i, ability in ipairs(ABILITIES) do
+    for i in ipairs(ABILITIES) do
         local tick, cost = ticks[i], costs[i]
         if show and cost and cost <= maxEnergy then
             tick:ClearAllPoints()
-            local x = (cost / maxEnergy) * width
-            if ability.kind == "finisher" then
-                tick:SetPoint("TOP", energyBar, "TOPLEFT", x, 0)
-            else
-                tick:SetPoint("BOTTOM", energyBar, "BOTTOMLEFT", x, 0)
-            end
+            tick:SetPoint("CENTER", energyBar, "LEFT", (cost / maxEnergy) * WIDTH, 0)
             if canColor and tickCurves[i] then
                 -- May be secret in combat; SetVertexColor accepts it.
                 tick:SetVertexColor(UnitPowerPercent("player", ENERGY, false, tickCurves[i]):GetRGBA())
