@@ -71,6 +71,7 @@ local energy = 0
 local COSTS = { [768]=100, Rejuvenation=80, ["Healing Touch"]=200 }
 local known = { Rejuvenation=true, ["Healing Touch"]=true, Shred=true, Claw=true, ["Ferocious Bite"]=true, Rip=true }
 local ENERGY_COSTS = { Shred=60, Claw=45, ["Ferocious Bite"]=35, Rip=30 }
+local clearcast = false   -- "0" = listed as costing 0, "none" = no energy cost listed
 _G.UnitPower=function(u,t) assert(t==0 or t==3) if t==3 then return energy end return mana end
 -- curve stubs: linear interpolation over sorted points
 local function mkcurve(color)
@@ -99,7 +100,11 @@ _G.UnitPowerMax=function(u,t) assert(t==0 or t==3) if t==3 then return 100 end r
 _G.C_Spell={
   GetSpellInfo=function(n) if type(n)=="number" or known[n] then return {name=n} end end,
   GetSpellPowerCost=function(n)
-    if ENERGY_COSTS[n] and known[n] then return {{type=3, cost=ENERGY_COSTS[n], minCost=ENERGY_COSTS[n], requiredAuraID=0}} end
+    if ENERGY_COSTS[n] and known[n] then
+      if clearcast == "none" then return {} end
+      local c = clearcast and 0 or ENERGY_COSTS[n]
+      return {{type=3, cost=c, minCost=c, requiredAuraID=0}}
+    end
     if COSTS[n] and (type(n)=="number" or known[n]) then return {{type=0, cost=COSTS[n], minCost=COSTS[n], requiredAuraID=0}} end
     return {}
   end,
@@ -392,6 +397,25 @@ known["Ferocious Bite"]=nil; fire("SPELLS_CHANGED"); assert(dimmed(), "only Claw
 energy=40; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed(), "40 < Claw's 45: dim")
 known.Claw=nil; fire("SPELLS_CHANGED"); assert(energyBar.color[1]==1, "nothing known: never dim")
 known.Claw=true; known["Ferocious Bite"]=true; fire("SPELLS_CHANGED")
+
+-- Clearcasting: abilities report free. Blue glow, ticks stay put and white, no dim.
+local ccLayer
+for _, f in ipairs(frames) do if f.parent==pbar and f.kids and f.kids[1] and f.kids[1].atlas and f.kids[1].atlas:match("yellowGlow") then ccLayer=f end end
+assert(ccLayer and not ccLayer.shown, "clearcast glow exists, hidden")
+energy=10; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed() and not ready(ticks[1]), "10 energy: dim")
+local clawX = ticks[1].px
+for _, mode in ipairs({ "0", "none" }) do
+  clearcast = (mode=="0") and true or "none"; fire("UNIT_AURA","player")
+  assert(ccLayer.shown, mode..": clearcast glow on "..ns.BarStatus())
+  assert(ready(ticks[1]) and ready(ticks[2]) and ticks[1].px==clawX, mode..": ticks stay at their cost, white")
+  assert(not dimmed(), mode..": no dim while it's free")
+  clearcast = false; fire("UNIT_AURA","player")
+  assert(not ccLayer.shown and dimmed() and not ready(ticks[1]), mode..": back to normal")
+end
+clearcast = true; SlashCmdList.MOONGLADE("bar clearcast"); assert(not ccLayer.shown and MoongladeDB.bar.clearcast==false, "clearcast glow off")
+registered.Moonglade_Bar_clearcast:SetValue(true); assert(ccLayer.shown, "on via panel")
+formID=5; fire("UPDATE_SHAPESHIFT_FORM"); SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and not ccLayer.shown, "no clearcast glow out of cat"); SlashCmdList.MOONGLADE("bar move")
+formID=1; clearcast = false; fire("UPDATE_SHAPESHIFT_FORM"); energy=40; fire("UNIT_POWER_FREQUENT","player")
 known.Claw=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Claw=true; fire("SPELLS_CHANGED")
 _G.issecretvalue=function(v) return v=="S" end; energy="S"; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player")
 assert(pbar.shown and energyBar.value=="S" and segVals("S"), "secret energy and combo points passed through"); combat(false); _G.issecretvalue=nil; energy=40
@@ -489,6 +513,7 @@ end
 flips("bar", "Moonglade_Bar_enabled", "bar", "enabled")
 flips("bar ticks", "Moonglade_Bar_ticks", "bar", "ticks")
 flips("bar dim", "Moonglade_Bar_dim", "bar", "dim")
+flips("bar clearcast", "Moonglade_Bar_clearcast", "bar", "clearcast")
 flips("bar glow", "Moonglade_Bar_glow", "bar", "glow")
 flips("swim", "Moonglade_Aquatic_enabled", "aquatic", "enabled")
 flips("swim sound", "Moonglade_Aquatic_sound", "aquatic", "sound")

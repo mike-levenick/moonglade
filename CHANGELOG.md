@@ -19,11 +19,13 @@ development). Slash command: `/mg` or `/moonglade`.
   forms it marks the stock mana bar. `/mg hud` toggles it, `/mg hud text`
   adds a label (off by default), `/mg hud float` gives it its own movable bar
   instead.
-- Power bar: in Cat Form, an energy bar under your character with ticks at
+- Power bar: in Cat Form, your energy under your character with ticks at
   what Claw and Ferocious Bite cost (each turns white once you can afford
-  it, and the bar dims while you can't afford either), and your combo points below it in the same frame, which glows gold
-  at five. `/mg bar` toggles it, `/mg bar ticks`, `dim` and `glow` the extras,
-  `/mg bar move` drags it, `/mg bar scale` sizes it.
+  it; the bar dims while you can't afford either), and your combo points
+  below it in the same frame. It glows gold at five combo points, and blue
+  while Clearcasting makes your next ability free. `/mg bar` toggles it;
+  `/mg bar ticks`, `dim`, `glow` and `clearcast` toggle the extras;
+  `/mg bar move` drags it and `/mg bar scale` sizes it.
 - Aquatic Form reminder: "Hey dummy, go Aquatic Form!" after a couple of
   seconds of swimming in another form; click it to shift. `/mg swim`
   toggles it.

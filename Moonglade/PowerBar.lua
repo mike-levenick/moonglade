@@ -10,6 +10,12 @@
 -- Combo points: five segments under the energy bar, each a faint red slot
 -- that fills in. At five, a soft gold glow pulses around the whole frame.
 --
+-- Clearcasting: while it's up the game reports Claw and Ferocious Bite as
+-- free, so a known ability costing 0 is how it's spotted (the aura itself
+-- can be hidden from addons in combat; spell costs aren't). Then a cool blue
+-- glow pulses around the energy half, the ticks stay where they were (the
+-- last real cost) and show white, and the bar doesn't dim.
+--
 -- In combat the client hands addons energy and combo points as "secret
 -- values": they can be displayed but not compared. So nothing here compares
 -- them in Lua:
@@ -23,9 +29,9 @@
 --     Blizzard's button glow), whose fills are the glow itself: drawn at five
 --     points, empty below. Their parent frame carries the pulse.
 --
--- Settings (ns.db.bar): enabled, ticks, dim and glow (off only when false),
--- pos, scale. /mg bar [on|off|ticks|dim|glow|move|reset|scale N], or the
--- options panel.
+-- Settings (ns.db.bar): enabled, ticks, dim, glow and clearcast (off only
+-- when false), pos, scale. /mg bar [on|off|ticks|dim|glow|clearcast|move|
+-- reset|scale N], or the options panel.
 
 local _, ns = ...
 local _, playerClass = UnitClass("player")
@@ -46,6 +52,7 @@ local GLOW_LEFT = "newplayertutorial-yellowGlow-redbutton-left"
 local GLOW_MIDDLE = "newplayertutorial-yellowGlow-redbutton-middle"
 local GLOW_RIGHT = "newplayertutorial-yellowGlow-redbutton-right"
 local GLOW_BUTTON_HEIGHT, GLOW_OUTSET = 22, 12
+local CLEARCAST_BLUE = { 0.45, 0.75, 1.00 }     -- the same glow art, desaturated and tinted
 local DEFAULT_X, DEFAULT_Y = 0, -140   -- just under your character
 local DEFAULT_SCALE = 1
 local MIN_SCALE, MAX_SCALE = 0.5, 3
@@ -70,11 +77,13 @@ local ABILITIES = {
     { name = "Ferocious Bite" },
 }
 
-local root, frame, energyBar, glowLayer, moveLabel
+local root, frame, energyBar, glowLayer, clearcastLayer, moveLabel
 local segments, glowPieces, ticks = {}, {}, {}
 local moving, dragging = false, false
 local tickCurves, dimCurve, curveKey
+local lastCosts = {}                  -- each ability's last real (non-zero) cost
 local lastEnergy = "hidden"
+local clearcasting = false
 
 local function IsSecret(value)
     return issecretvalue ~= nil and issecretvalue(value)
@@ -104,21 +113,24 @@ local function PlaceAtBase()
     root:SetPoint("CENTER", UIParent, "CENTER", x / scale, y / scale)
 end
 
--- Energy cost of a spell you know (by name), or nil.
+-- Energy cost of a spell you know (by name): the cost, or nil. The second
+-- result is true when you know it but it costs nothing right now
+-- (Clearcasting), whether the game lists a 0 cost or no energy cost at all.
 local function EnergyCost(name)
-    if not (C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellPowerCost) then return nil end
+    if not (C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellPowerCost) then return nil, false end
     local ok, info = pcall(C_Spell.GetSpellInfo, name)
-    if not ok or not info then return nil end
+    if not ok or not info then return nil, false end
     local ok2, costs = pcall(C_Spell.GetSpellPowerCost, name)
-    if not ok2 or type(costs) ~= "table" then return nil end
+    if not ok2 or type(costs) ~= "table" then return nil, false end
     for _, cost in ipairs(costs) do
         if cost.type == ENERGY and (not cost.requiredAuraID or cost.requiredAuraID == 0 or cost.hasRequiredAura) then
             local value = cost.minCost or cost.cost
-            if IsSecret(value) or not value or value <= 0 then return nil end
-            return value
+            if IsSecret(value) or not value then return nil, false end
+            if value <= 0 then return nil, true end
+            return value, false
         end
     end
-    return nil
+    return nil, true
 end
 
 -- The bronze-bordered frame, like the floating mana HUD's.
@@ -173,6 +185,12 @@ local function Build()
     -- border shows. Its pieces are added below.
     glowLayer = CreateFrame("Frame", nil, root)
     glowLayer:SetFrameLevel(root:GetFrameLevel() + 1)
+
+    -- The Clearcasting glow, likewise under the frame. Plain textures: it's
+    -- driven from Lua, since spell costs aren't secret.
+    clearcastLayer = CreateFrame("Frame", nil, root)
+    clearcastLayer:SetFrameLevel(root:GetFrameLevel() + 2)
+    clearcastLayer:Hide()
 
     frame = Framed(root, height)
     frame:SetFrameLevel(root:GetFrameLevel() + 5)
@@ -245,16 +263,49 @@ local function Build()
     middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
     middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
 
-    local pulse = glowLayer:CreateAnimationGroup()
-    pulse:SetLooping("BOUNCE")
-    local fade = pulse:CreateAnimation("Alpha")
-    fade:SetFromAlpha(1)
-    fade:SetToAlpha(0.35)
-    fade:SetDuration(0.8)
-    fade:SetSmoothing("IN_OUT")
-    -- Keep the pulse running whenever the bar is up (hiding stops it).
-    root:HookScript("OnShow", function() pulse:Play() end)
-    pulse:Play()
+    -- The Clearcasting glow: the same art around the energy half only (its
+    -- lower part tucks under the frame), desaturated and tinted blue.
+    local energyH = INSET * 2 + ENERGY_HEIGHT
+    local k2 = energyH / GLOW_BUTTON_HEIGHT
+    local ccCapW, ccH = AtlasSize(GLOW_LEFT)
+    ccCapW, ccH = (ccCapW or 24) * k2, (ccH or 48) * k2
+    local ccOutset = GLOW_OUTSET * k2 + INSET
+    clearcastLayer:SetPoint("LEFT", energyBar, "LEFT", -ccOutset, 0)
+    clearcastLayer:SetPoint("RIGHT", energyBar, "RIGHT", ccOutset, 0)
+    clearcastLayer:SetHeight(ccH)
+    local function CcPiece(atlas)
+        local tex = clearcastLayer:CreateTexture(nil, "ARTWORK")
+        tex:SetAtlas(atlas)
+        tex:SetDesaturated(true)
+        tex:SetVertexColor(CLEARCAST_BLUE[1], CLEARCAST_BLUE[2], CLEARCAST_BLUE[3])
+        tex:SetBlendMode("ADD")
+        return tex
+    end
+    local ccLeft = CcPiece(GLOW_LEFT)
+    ccLeft:SetPoint("LEFT", clearcastLayer, "LEFT", 0, 0)
+    ccLeft:SetSize(ccCapW, ccH)
+    local ccRight = CcPiece(GLOW_RIGHT)
+    ccRight:SetPoint("RIGHT", clearcastLayer, "RIGHT", 0, 0)
+    ccRight:SetSize((AtlasSize(GLOW_RIGHT) or ccCapW / k2) * k2, ccH)
+    local ccMiddle = CcPiece(GLOW_MIDDLE)
+    ccMiddle:SetPoint("TOPLEFT", ccLeft, "TOPRIGHT", 0, 0)
+    ccMiddle:SetPoint("BOTTOMRIGHT", ccRight, "BOTTOMLEFT", 0, 0)
+
+    -- Pulses: slow gold for five points, a quicker shimmer for Clearcasting.
+    -- Keep them running whenever they're up (hiding stops them).
+    local function Pulse(layer, low, seconds)
+        local group = layer:CreateAnimationGroup()
+        group:SetLooping("BOUNCE")
+        local fade = group:CreateAnimation("Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(low)
+        fade:SetDuration(seconds)
+        fade:SetSmoothing("IN_OUT")
+        layer:HookScript("OnShow", function() group:Play() end)
+        group:Play()
+    end
+    Pulse(glowLayer, 0.35, 0.8)
+    Pulse(clearcastLayer, 0.4, 0.5)
 
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 4)
@@ -311,14 +362,26 @@ end
 
 -- Ticks and the bar's tint. Values from UnitPowerPercent may be secret in
 -- combat; SetVertexColor and SetStatusBarColor accept them.
-local function UpdateCostMarks(maxEnergy)
+local function UpdateCostMarks(maxEnergy, inCat)
     local settings = Settings()
-    local costs = {}
-    for i, ability in ipairs(ABILITIES) do costs[i] = EnergyCost(ability.name) end
+    local costs, free = {}, false
+    for i, ability in ipairs(ABILITIES) do
+        local cost, isFree = EnergyCost(ability.name)
+        costs[i] = cost
+        if cost then lastCosts[i] = cost end
+        if isFree then
+            free = true
+            costs[i] = lastCosts[i]   -- keep the tick where it normally sits
+        end
+    end
+    clearcasting = free and inCat
+    clearcastLayer:SetShown(clearcasting and not (settings and settings.clearcast == false))
     local canColor = C_CurveUtil and UnitPowerPercent and CreateColor and Enum and Enum.LuaCurveType
     if canColor then UpdateCurves(maxEnergy, costs) end
 
-    if canColor and dimCurve and not (settings and settings.dim == false) then
+    if clearcasting then
+        energyBar:SetStatusBarColor(ENERGY_NORMAL[1], ENERGY_NORMAL[2], ENERGY_NORMAL[3])
+    elseif canColor and dimCurve and not (settings and settings.dim == false) then
         energyBar:SetStatusBarColor(UnitPowerPercent("player", ENERGY, false, dimCurve):GetRGBA())
     else
         energyBar:SetStatusBarColor(ENERGY_NORMAL[1], ENERGY_NORMAL[2], ENERGY_NORMAL[3])
@@ -330,7 +393,9 @@ local function UpdateCostMarks(maxEnergy)
         if show and cost and cost <= maxEnergy then
             tick:ClearAllPoints()
             tick:SetPoint("CENTER", energyBar, "LEFT", (cost / maxEnergy) * WIDTH, 0)
-            if canColor and tickCurves[i] then
+            if clearcasting then
+                tick:SetVertexColor(TICK_READY[1], TICK_READY[2], TICK_READY[3], TICK_READY[4])
+            elseif canColor and tickCurves[i] then
                 tick:SetVertexColor(UnitPowerPercent("player", ENERGY, false, tickCurves[i]):GetRGBA())
             end
             tick:Show()
@@ -350,6 +415,7 @@ local function Update()
     if not (moving or ShouldShow()) then
         root:Hide()
         lastEnergy = "hidden"
+        clearcasting = false
         return
     end
     root:Show()
@@ -362,7 +428,7 @@ local function Update()
     energyBar:SetMinMaxValues(0, maxEnergy)
     energyBar:SetValue(energy)
     lastEnergy = IsSecret(energy) and "secret" or tostring(energy)
-    UpdateCostMarks(maxEnergy)
+    UpdateCostMarks(maxEnergy, ShouldShow())
 
     -- Full while you place it, so you see the glow.
     SetPoints(moving and MAX_POINTS or GetComboPoints("player", "target"))
@@ -434,6 +500,8 @@ events:RegisterEvent("SPELLS_CHANGED")
 pcall(events.RegisterEvent, events, "COMBO_TARGET_CHANGED")   -- points moved to a new target
 events:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 events:RegisterUnitEvent("UNIT_MAXPOWER", "player")
+events:RegisterUnitEvent("UNIT_AURA", "player")                -- Clearcasting comes and goes
+pcall(events.RegisterEvent, events, "SPELL_UPDATE_USABLE")
 
 local function Toggle(settings, key, label)
     if settings[key] == false then settings[key] = nil else settings[key] = false end
@@ -461,6 +529,9 @@ local function Command(arg)
         return
     elseif arg == "dim" then
         Toggle(settings, "dim", "power bar dimming below your cheapest ability")
+        return
+    elseif arg == "clearcast" or arg == "cc" then
+        Toggle(settings, "clearcast", "power bar Clearcasting glow")
         return
     elseif arg == "glow" then
         Toggle(settings, "glow", "power bar glow at five combo points")
@@ -492,7 +563,7 @@ local function Command(arg)
     Update()
 end
 
--- /mg bar [on|off|ticks|dim|glow|move|reset|scale N]
+-- /mg bar [on|off|ticks|dim|glow|clearcast|move|reset|scale N]
 function ns.BarCommand(arg)
     Command(arg)
     if ns.NotifySettings then ns.NotifySettings() end
@@ -505,9 +576,10 @@ function ns.BarStatus()
     for _, ability in ipairs(ABILITIES) do
         costs[#costs + 1] = ("%s=%s"):format(ability.name, tostring(EnergyCost(ability.name)))
     end
-    return ("shown=%s enabled=%s ticks=%s dim=%s glow=%s energy=%s moving=%s pos=%d,%d scale=%.2f costs: %s"):format(
+    return ("shown=%s enabled=%s ticks=%s dim=%s glow=%s clearcast=%s(up=%s) energy=%s moving=%s pos=%d,%d scale=%.2f costs: %s"):format(
         tostring(root:IsShown()), tostring(not (settings and settings.enabled == false)),
         tostring(not (settings and settings.ticks == false)), tostring(not (settings and settings.dim == false)),
         tostring(not (settings and settings.glow == false)),
+        tostring(not (settings and settings.clearcast == false)), tostring(clearcasting),
         lastEnergy, tostring(moving), x, y, Scale(), table.concat(costs, " "))
 end
