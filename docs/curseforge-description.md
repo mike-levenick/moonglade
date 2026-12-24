@@ -25,8 +25,8 @@ spelled out? `/mg hud text` adds a label ("Rejuv + Touch", "Stay in form"). It's
 more being stuck in caster form after a heal.
 
 And a **power bar** right under your character in Cat Form, so your eyes can
-stay on the fight: energy with ticks that light up when you can afford Shred,
-Claw, Ferocious Bite or Rip, and your combo points underneath, glowing gold
+stay on the fight: energy with ticks that light up when you can afford Claw
+or Ferocious Bite, and your combo points underneath, glowing gold
 at five. And if you forget to shift when you hit
 the water: "Hey dummy, go Aquatic Form!"
 

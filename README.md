@@ -82,11 +82,10 @@ the two bars don't stack.
 In Cat Form, an energy bar sits just under your character, in the stock
 energy bar art, with your combo points in a second bar below it.
 
-- **Ticks** on the energy bar mark what Shred, Claw, Ferocious Bite and Rip
-  cost (only the ones you know, at the cost the game reports, so talents
-  count). A tick is muted gold until you have the energy, then turns white.
-  Builder ticks (Shred, Claw) reach up past the bar; finisher ticks (Bite,
-  Rip) reach down toward the combo points.
+- **Ticks** on the energy bar mark what Claw and Ferocious Bite cost (only if
+  you know them, at the cost the game reports, so talents count). A tick is
+  muted gold until you have the energy, then turns white. Claw's tick reaches
+  up past the bar; Bite's reaches down toward the combo points.
 - **Combo points** fill five red segments. At five, a soft gold glow pulses
   around the combo point bar.
 

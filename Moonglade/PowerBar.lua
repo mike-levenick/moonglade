@@ -1,11 +1,11 @@
 -- Power bar: an energy bar under your character in Cat Form, with a combo
 -- point bar below it.
 --
--- Energy: the stock energy bar art. Thin ticks mark what each ability costs
--- (Shred, Claw, Ferocious Bite, Rip; only the ones you know, at the cost the
--- game reports, so talents count). A tick is muted until you can afford the
--- ability, then turns white. Builder ticks reach up past the bar, finisher
--- ticks reach down toward the combo points.
+-- Energy: the stock energy bar art. Thin ticks mark what Claw and Ferocious
+-- Bite cost (only if you know them, at the cost the game reports, so talents
+-- count). A tick is muted until you can afford the ability, then turns white.
+-- The builder's tick (Claw) reaches up past the bar, the finisher's (Bite)
+-- reaches down toward the combo points.
 --
 -- Combo points: five segments in a rectangle under the energy bar. At five,
 -- a soft gold glow pulses around the whole combo bar.
@@ -32,14 +32,14 @@ if playerClass ~= "DRUID" then return end
 
 local ENERGY = (Enum and Enum.PowerType and Enum.PowerType.Energy) or 3
 local MAX_POINTS = 5
-local WIDTH = 124                      -- same as the stock player power bars
-local ENERGY_HEIGHT = 10
-local COMBO_HEIGHT = 6
+local WIDTH = 150
+local ENERGY_HEIGHT = 12
+local COMBO_HEIGHT = 8
 local INSET = 3                        -- frame thickness around each bar
 local BAR_GAP = 2                      -- between the energy and combo frames
 local SEGMENT_GAP = 2
-local GLOW = 6                         -- how far the full-combo glow reaches
-local TICK_REACH = 3                   -- how far a tick sticks out past the bar
+local GLOW = 7                         -- how far the full-combo glow reaches
+local TICK_REACH = 4                   -- how far a tick sticks out past the bar
 local DEFAULT_X, DEFAULT_Y = 0, -140   -- just under your character
 local DEFAULT_SCALE = 1
 local MIN_SCALE, MAX_SCALE = 0.5, 3
@@ -58,10 +58,8 @@ local TICK_READY = { 1.00, 1.00, 1.00, 1.00 }
 -- The abilities that get a tick. kind "builder" ticks reach up, "finisher"
 -- ticks reach down.
 local ABILITIES = {
-    { name = "Shred",          kind = "builder" },
     { name = "Claw",           kind = "builder" },
     { name = "Ferocious Bite", kind = "finisher" },
-    { name = "Rip",            kind = "finisher" },
 }
 
 local root, energyFrame, energyBar, comboFrame, glowLayer, moveLabel

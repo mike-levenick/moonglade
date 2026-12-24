@@ -207,7 +207,7 @@ local barOn, barInit = BarFlag("enabled", "Show the power bar",
     "An energy bar with a combo point bar under it, below your character, whenever you're in Cat Form.")
 local function BarOn() return barOn:GetValue() end
 local _, ticksInit = BarFlag("ticks", "Ability ticks",
-    "Marks on the energy bar at what Shred, Claw, Ferocious Bite and Rip cost. A tick turns white once you can afford it.")
+    "Marks on the energy bar at what Claw and Ferocious Bite cost. A tick turns white once you can afford it.")
 DependsOn(ticksInit, barInit, BarOn)
 local _, glowInit = BarFlag("glow", "Glow at five combo points",
     "A soft gold glow around the combo point bar when it's full.")

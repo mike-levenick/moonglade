@@ -369,20 +369,20 @@ for i, sg in ipairs(segments) do assert(sg.min==i-1 and sg.max==i, "segment "..i
 for _, sd in ipairs(sides) do assert(sd.min==4 and sd.max==5, "glow side ranged 4..5") end
 local glowLayer = sides[1].parent
 local tickLayer
-for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.ftype=="Frame" and f.kids and #f.kids==4 then tickLayer=f end end
+for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.ftype=="Frame" and f.kids and #f.kids==2 then tickLayer=f end end
 assert(tickLayer, "tick layer")
-local ticks = tickLayer.kids   -- Shred, Claw, Ferocious Bite, Rip
+local ticks = tickLayer.kids   -- Claw, Ferocious Bite
 local function ready(t) return t.shown and t.vc and t.vc[1]==1 and t.vc[2]==1 end
 local function segVals(v) for _, sg in ipairs(segments) do if sg.value~=v then return false end end for _, sd in ipairs(sides) do if sd.value~=v then return false end end return true end
 
 formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not pbar.shown, "not cat: hidden")
 hasTarget=false; formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(pbar.shown, "cat, no target: shown "..ns.BarStatus())
 energy=40; fire("UNIT_POWER_FREQUENT","player"); assert(energyBar.value==40 and energyBar.max==100, "energy on the bar")
-assert(not ready(ticks[1]) and not ready(ticks[2]) and ready(ticks[3]) and ready(ticks[4]), "40 energy: Bite and Rip ready, Shred and Claw not")
-assert(math.abs(ticks[1].px - 0.60*124) < 0.01 and math.abs(ticks[4].px - 0.30*124) < 0.01, "ticks sit at cost/max")
-energy=60; fire("UNIT_POWER_FREQUENT","player"); for i=1,4 do assert(ready(ticks[i]), "60 energy: tick "..i.." ready") end
-energy=59; fire("UNIT_POWER_FREQUENT","player"); assert(not ready(ticks[1]) and ready(ticks[2]), "59: Shred not yet")
-known.Shred=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Shred=true; fire("SPELLS_CHANGED")
+assert(not ready(ticks[1]) and ready(ticks[2]), "40 energy: Bite ready, Claw not")
+assert(math.abs(ticks[1].px - 0.45*150) < 0.01 and math.abs(ticks[2].px - 0.35*150) < 0.01, "ticks sit at cost/max")
+energy=45; fire("UNIT_POWER_FREQUENT","player"); for i=1,2 do assert(ready(ticks[i]), "45 energy: tick "..i.." ready") end
+energy=44; fire("UNIT_POWER_FREQUENT","player"); assert(not ready(ticks[1]) and ready(ticks[2]), "44: Claw not yet")
+known.Claw=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Claw=true; fire("SPELLS_CHANGED")
 _G.issecretvalue=function(v) return v=="S" end; energy="S"; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player")
 assert(pbar.shown and energyBar.value=="S" and segVals("S"), "secret energy and combo points passed through"); combat(false); _G.issecretvalue=nil; energy=40
 hasTarget=true; cp=3; fire("PLAYER_TARGET_CHANGED"); assert(segVals(3) and glowLayer.shown, "3 points on segments and glow sides")
@@ -390,8 +390,8 @@ cp=5; fire("UNIT_POWER_FREQUENT","player"); assert(segVals(5))
 formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not pbar.shown, "bear: hidden"); formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(pbar.shown)
 SlashCmdList.MOONGLADE("bar glow"); assert(not glowLayer.shown and MoongladeDB.bar.glow==false and registered.Moonglade_Bar_glow:GetValue()==false, "glow off")
 registered.Moonglade_Bar_glow:SetValue(true); assert(glowLayer.shown and MoongladeDB.bar.glow==nil, "glow on via panel")
-SlashCmdList.MOONGLADE("bar ticks"); for i=1,4 do assert(not ticks[i].shown) end; assert(MoongladeDB.bar.ticks==false, "ticks off")
-registered.Moonglade_Bar_ticks:SetValue(true); assert(ticks[3].shown, "ticks on via panel")
+SlashCmdList.MOONGLADE("bar ticks"); for i=1,2 do assert(not ticks[i].shown) end; assert(MoongladeDB.bar.ticks==false, "ticks off")
+registered.Moonglade_Bar_ticks:SetValue(true); assert(ticks[2].shown, "ticks on via panel")
 SlashCmdList.MOONGLADE("bar off"); assert(not pbar.shown and registered.Moonglade_Bar_enabled:GetValue()==false)
 registered.Moonglade_Bar_enabled:SetValue(true); assert(pbar.shown and MoongladeDB.bar.enabled==nil, "panel turns it on")
 cp=1; fire("UNIT_POWER_FREQUENT","player")

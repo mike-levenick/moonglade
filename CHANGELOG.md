@@ -20,8 +20,8 @@ development). Slash command: `/mg` or `/moonglade`.
   adds a label (off by default), `/mg hud float` gives it its own movable bar
   instead.
 - Power bar: in Cat Form, an energy bar under your character with ticks at
-  what Shred, Claw, Ferocious Bite and Rip cost (each turns white once you can
-  afford it), and your combo points in a bar below it that glows gold at
+  what Claw and Ferocious Bite cost (each turns white once you can afford
+  it), and your combo points in a bar below it that glows gold at
   five. `/mg bar` toggles it, `/mg bar ticks` and `/mg bar glow` the extras,
   `/mg bar move` drags it, `/mg bar scale` sizes it.
 - Aquatic Form reminder: "Hey dummy, go Aquatic Form!" after a couple of
