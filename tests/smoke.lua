@@ -406,7 +406,10 @@ local ccLayer
 for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.kids and f.kids[1] and f.kids[1].blend=="ADD" then ccLayer=f end end
 local fill = energyBar.fillTex
 assert(ccLayer and not ccLayer.shown and fill, "clearcast sheen exists, hidden")
-local function blueFill() return fill.desat and math.abs(energyBar.color[1]-0.55) < 0.01 end
+local blueGlow
+for _, f in ipairs(frames) do if f.parent==pbar and f.kids and f.kids[1] and f.kids[1].atlas and f.kids[1].atlas:match("yellowGlow") and f.kids[1].desat then blueGlow=f end end
+assert(blueGlow and not blueGlow.shown and #blueGlow.kids==3, "blue glow: three pieces, hidden")
+local function blueFill() return fill.desat and math.abs(energyBar.color[1]-0.55) < 0.01 and blueGlow.shown end
 energy=10; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed() and not ready(ticks[1]), "10 energy: dim")
 local clawX = ticks[1].px
 for _, mode in ipairs({ "0", "none" }) do
@@ -416,11 +419,11 @@ for _, mode in ipairs({ "0", "none" }) do
   assert(not dimmed(), mode..": no dim while it's free")
   assert(goldLayer.shown, mode..": the combo glow layer is separate")
   clearcast = false; fire("UNIT_AURA","player")
-  assert(not ccLayer.shown and not fill.desat and dimmed() and not ready(ticks[1]), mode..": back to normal")
+  assert(not ccLayer.shown and not blueGlow.shown and not fill.desat and dimmed() and not ready(ticks[1]), mode..": back to normal")
 end
-clearcast = true; SlashCmdList.MOONGLADE("bar clearcast"); assert(not ccLayer.shown and not fill.desat and not dimmed() and energyBar.color[1]==1 and MoongladeDB.bar.clearcast==false, "clearcast look off: plain bright bar")
+clearcast = true; SlashCmdList.MOONGLADE("bar clearcast"); assert(not ccLayer.shown and not blueGlow.shown and not fill.desat and not dimmed() and energyBar.color[1]==1 and MoongladeDB.bar.clearcast==false, "clearcast look off: plain bright bar")
 registered.Moonglade_Bar_clearcast:SetValue(true); assert(ccLayer.shown and blueFill(), "on via panel")
-formID=5; fire("UPDATE_SHAPESHIFT_FORM"); SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and not ccLayer.shown and not fill.desat, "no clearcast look out of cat"); SlashCmdList.MOONGLADE("bar move")
+formID=5; fire("UPDATE_SHAPESHIFT_FORM"); SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and not ccLayer.shown and not blueGlow.shown and not fill.desat, "no clearcast look out of cat"); SlashCmdList.MOONGLADE("bar move")
 formID=1; clearcast = false; fire("UPDATE_SHAPESHIFT_FORM"); energy=40; fire("UNIT_POWER_FREQUENT","player")
 known.Claw=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Claw=true; fire("SPELLS_CHANGED")
 _G.issecretvalue=function(v) return v=="S" end; energy="S"; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player")

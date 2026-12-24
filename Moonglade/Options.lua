@@ -216,7 +216,7 @@ local _, glowInit = BarFlag("glow", "Glow at five combo points",
     "A soft gold glow around the combo points when you have all five.")
 DependsOn(glowInit, barInit, BarOn)
 local _, clearcastInit = BarFlag("clearcast", "Blue on Clearcasting",
-    "The energy bar turns pale blue and shimmers while Clearcasting makes your next ability free.")
+    "A blue glow around the energy bar, which turns pale blue and shimmers, while Clearcasting makes your next ability free.")
 DependsOn(clearcastInit, barInit, BarOn)
 
 local barScale = Proxy("Bar_scale", Settings.VarType.Number, "UI scale", 1,

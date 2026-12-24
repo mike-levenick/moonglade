@@ -12,12 +12,13 @@
 --
 -- Clearcasting: while it's up the game reports Claw and Ferocious Bite as
 -- free, so a known ability costing 0 is how it's spotted (the aura itself
--- can be hidden from addons in combat; spell costs aren't). Then the energy
--- fill turns pale blue with a soft shimmer, the ticks stay where they were
--- (the last real cost) and show white, and the bar doesn't dim.
+-- can be hidden from addons in combat; spell costs aren't). Then a blue glow
+-- pulses around the energy frame, the energy fill turns pale blue with a
+-- soft shimmer, the ticks stay where they were (the last real cost) and show
+-- white, and the bar doesn't dim.
 --
--- Each state belongs to its own bar (a glow around the combo frame, a color
--- change inside the energy bar), so the two never look alike.
+-- Each state belongs to its own frame (gold around the combo points, blue
+-- around and inside the energy bar), so the two never look alike.
 --
 -- In combat the client hands addons energy and combo points as "secret
 -- values": they can be displayed but not compared. So nothing here compares
@@ -69,6 +70,7 @@ local COMBO_RED = { 0.85, 0.16, 0.10 }
 local COMBO_SLOT = { 0.30, 0.07, 0.05, 0.8 }    -- an empty combo point
 local CLEARCAST_FILL = { 0.55, 0.82, 1.00 }     -- the energy art, desaturated, tinted pale blue
 local CLEARCAST_SHEEN = { 0.60, 0.85, 1.00, 0.45 }
+local CLEARCAST_GLOW = { 0.45, 0.75, 1.00 }     -- the gold glow's art, desaturated and tinted
 local TICK_MUTED = { 0.85, 0.72, 0.40, 0.55 }   -- the mana HUD's notch gold
 local TICK_READY = { 1.00, 1.00, 1.00, 1.00 }
 local ENERGY_NORMAL = { 1, 1, 1 }               -- the energy art as it is
@@ -80,7 +82,7 @@ local ABILITIES = {
     { name = "Ferocious Bite" },
 }
 
-local root, energyFrame, comboFrame, energyBar, energyFill, sheenLayer, glowLayer, moveLabel
+local root, energyFrame, comboFrame, energyBar, energyFill, sheenLayer, glowLayer, clearcastLayer, moveLabel
 local segments, glowPieces, ticks = {}, {}, {}
 local moving, dragging = false, false
 local tickCurves, dimCurve, curveKey
@@ -203,6 +205,12 @@ local function Build()
     -- the combo frame and the part reaching up tucks under the energy frame.
     glowLayer = CreateFrame("Frame", nil, root)
     glowLayer:SetFrameLevel(root:GetFrameLevel() + 1)
+    -- Clearcasting's glow, likewise under both frames (its lower part tucks
+    -- under the combo frame). Plain textures, shown from Lua: spell costs
+    -- aren't secret.
+    clearcastLayer = CreateFrame("Frame", nil, root)
+    clearcastLayer:SetFrameLevel(root:GetFrameLevel() + 2)
+    clearcastLayer:Hide()
 
     -- Energy, on top.
     energyFrame = Framed(root, energyH)
@@ -286,6 +294,34 @@ local function Build()
     middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
     Pulse(glowLayer, 0.35, 0.8)
 
+    -- Clearcasting's glow around the energy frame: the same art, scaled to
+    -- that frame, desaturated and tinted blue. A quicker pulse than the gold.
+    local k2 = energyH / GLOW_BUTTON_HEIGHT
+    local ccCapW, ccH = AtlasSize(GLOW_LEFT)
+    ccCapW, ccH = (ccCapW or 24) * k2, (ccH or 48) * k2
+    local ccOutset = GLOW_OUTSET * k2
+    clearcastLayer:SetPoint("LEFT", energyFrame, "LEFT", -ccOutset, 0)
+    clearcastLayer:SetPoint("RIGHT", energyFrame, "RIGHT", ccOutset, 0)
+    clearcastLayer:SetHeight(ccH)
+    local function BluePiece(atlas)
+        local tex = clearcastLayer:CreateTexture(nil, "ARTWORK")
+        tex:SetAtlas(atlas)
+        tex:SetDesaturated(true)
+        tex:SetVertexColor(CLEARCAST_GLOW[1], CLEARCAST_GLOW[2], CLEARCAST_GLOW[3])
+        tex:SetBlendMode("ADD")
+        return tex
+    end
+    local ccLeft = BluePiece(GLOW_LEFT)
+    ccLeft:SetPoint("LEFT", clearcastLayer, "LEFT", 0, 0)
+    ccLeft:SetSize(ccCapW, ccH)
+    local ccRight = BluePiece(GLOW_RIGHT)
+    ccRight:SetPoint("RIGHT", clearcastLayer, "RIGHT", 0, 0)
+    ccRight:SetSize((AtlasSize(GLOW_RIGHT) or ccCapW / k2) * k2, ccH)
+    local ccMiddle = BluePiece(GLOW_MIDDLE)
+    ccMiddle:SetPoint("TOPLEFT", ccLeft, "TOPRIGHT", 0, 0)
+    ccMiddle:SetPoint("BOTTOMRIGHT", ccRight, "BOTTOMLEFT", 0, 0)
+    Pulse(clearcastLayer, 0.4, 0.5)
+
     moveLabel = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     moveLabel:SetPoint("BOTTOM", root, "TOP", 0, 4)
     moveLabel:SetText("Power bar: drag me, /mg bar move to lock")
@@ -356,6 +392,7 @@ local function UpdateCostMarks(maxEnergy, inCat)
     clearcasting = free and inCat
     local showClearcast = clearcasting and not (settings and settings.clearcast == false)
     sheenLayer:SetShown(showClearcast)
+    clearcastLayer:SetShown(showClearcast)
     if energyFill and energyFill.SetDesaturated then energyFill:SetDesaturated(showClearcast) end
     local canColor = C_CurveUtil and UnitPowerPercent and CreateColor and Enum and Enum.LuaCurveType
     if canColor then UpdateCurves(maxEnergy, costs) end

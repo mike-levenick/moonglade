@@ -89,11 +89,11 @@ bar art, with your combo points in a matching frame right below it.
   the two, like the mana HUD does.
 - **Combo points** fill in five red slots. At five, a soft gold glow pulses
   around them.
-- **Clearcasting**: the energy bar turns pale blue and shimmers while your
-  next ability is free. The ticks stay put and show white.
+- **Clearcasting**: a blue glow pulses around the energy bar, and the bar
+  turns pale blue and shimmers, while your next ability is free. The ticks stay put and show white.
 
-The gold glow is only ever around the combo points and the blue only ever in
-the energy bar, so "five points" and "free ability" never look alike.
+The gold glow is only ever around the combo points and the blue only ever
+around and in the energy bar, so "five points" and "free ability" never look alike.
 
 It works in combat, when the game hides your exact energy and combo points
 from addons.
