@@ -26,8 +26,8 @@ more being stuck in caster form after a heal.
 
 And a **power bar** right under your character in Cat Form, so your eyes can
 stay on the fight: energy with ticks that light up when you can afford Claw
-or Ferocious Bite, and your combo points underneath, glowing gold
-at five. And if you forget to shift when you hit
+or Ferocious Bite (and a blue shimmer when Clearcasting makes the next one
+free), and your combo points underneath, turning gold at five. And if you forget to shift when you hit
 the water: "Hey dummy, go Aquatic Form!"
 
 ## Commands

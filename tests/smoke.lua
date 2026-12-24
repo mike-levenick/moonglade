@@ -24,7 +24,9 @@ local function obj()
     if k=="SetStatusBarColor" then return function(self,r,g,b) self.color={r,g,b} end end
     if k=="SetValue" then return function(self,v) self.value=v end end
     if k=="SetShown" then return function(self,v) self.shown=v and true or false end end
-    if k=="GetStatusBarTexture" then return function() return obj() end end
+    if k=="GetStatusBarTexture" then return function(self) self.fillTex = self.fillTex or obj(); return self.fillTex end end
+    if k=="SetDesaturated" then return function(self,v) self.desat = v and true or false end end
+    if k=="SetBlendMode" then return function(self,m) self.blend = m end end
     if k=="GetCenter" then return function(self) return self.cx or 500, self.cy or 400 end end
     if k=="GetScale" then return function() return 1 end end
     if k=="EnableMouse" then return function(self,on) self.mouse=on end end
@@ -361,24 +363,27 @@ _G.GetComboPoints=function(u,t) assert(u=="player" and t=="target") return cp en
 _G.UnitExists=function(u) return u=="target" and hasTarget end
 _G.UnitCanAttack=function(a,b) return hasTarget and hostile end
 local pbar = _G.MoongladePowerBar; assert(pbar, "power bar frame")
-local energyBar, segments, sides = nil, {}, {}
+local energyBar, segments, golds = nil, {}, {}
 for _, f in ipairs(frames) do
   if f.ftype=="StatusBar" and f.parent and f.parent.parent==pbar then
     if f.tex=="UI-HUD-UnitFrame-Player-PortraitOn-Bar-Energy" then energyBar=f
-    elseif f.tex=="Interface\\TargetingFrame\\UI-StatusBar" then segments[#segments+1]=f
-    elseif f.tex and f.tex:match("^newplayertutorial%-yellowGlow") then sides[#sides+1]=f end
+    elseif f.tex=="Interface\\TargetingFrame\\UI-StatusBar" then segments[#segments+1]=f end
   end
 end
-assert(energyBar and #segments==5 and #sides==3, "energy bar, 5 combo segments, 3 glow pieces")
+-- The gold for five points: a StatusBar over each segment, on its own layer.
+for _, f in ipairs(frames) do
+  if f.ftype=="StatusBar" and f.parent and f.parent.parent==energyBar.parent and f.parent~=pbar then golds[#golds+1]=f end
+end
+assert(energyBar and #segments==5 and #golds==5, "energy bar, 5 combo segments, 5 gold overlays")
 for i, sg in ipairs(segments) do assert(sg.min==i-1 and sg.max==i, "segment "..i.." ranged i-1..i") end
-for _, sd in ipairs(sides) do assert(sd.min==4 and sd.max==5, "glow piece ranged 4..5") end
-local glowLayer = sides[1].parent
+for _, g in ipairs(golds) do assert(g.min==4 and g.max==5, "gold ranged 4..5") end
+local goldLayer = golds[1].parent
 local tickLayer
 for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.ftype=="Frame" and f.kids and #f.kids==2 then tickLayer=f end end
 assert(tickLayer, "tick layer")
 local ticks = tickLayer.kids   -- Claw, Ferocious Bite
 local function ready(t) return t.shown and t.vc and t.vc[1]==1 and t.vc[2]==1 end
-local function segVals(v) for _, sg in ipairs(segments) do if sg.value~=v then return false end end for _, sd in ipairs(sides) do if sd.value~=v then return false end end return true end
+local function segVals(v) for _, sg in ipairs(segments) do if sg.value~=v then return false end end for _, g in ipairs(golds) do if g.value~=v then return false end end return true end
 
 formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not pbar.shown, "not cat: hidden")
 hasTarget=false; formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(pbar.shown, "cat, no target: shown "..ns.BarStatus())
@@ -400,30 +405,33 @@ known.Claw=true; known["Ferocious Bite"]=true; fire("SPELLS_CHANGED")
 
 -- Clearcasting: abilities report free. Blue glow, ticks stay put and white, no dim.
 local ccLayer
-for _, f in ipairs(frames) do if f.parent==pbar and f.kids and f.kids[1] and f.kids[1].atlas and f.kids[1].atlas:match("yellowGlow") then ccLayer=f end end
-assert(ccLayer and not ccLayer.shown, "clearcast glow exists, hidden")
+for _, f in ipairs(frames) do if f.parent==energyBar.parent and f.kids and f.kids[1] and f.kids[1].blend=="ADD" then ccLayer=f end end
+local fill = energyBar.fillTex
+assert(ccLayer and not ccLayer.shown and fill, "clearcast sheen exists, hidden")
+local function blueFill() return fill.desat and math.abs(energyBar.color[1]-0.55) < 0.01 end
 energy=10; fire("UNIT_POWER_FREQUENT","player"); assert(dimmed() and not ready(ticks[1]), "10 energy: dim")
 local clawX = ticks[1].px
 for _, mode in ipairs({ "0", "none" }) do
   clearcast = (mode=="0") and true or "none"; fire("UNIT_AURA","player")
-  assert(ccLayer.shown, mode..": clearcast glow on "..ns.BarStatus())
+  assert(ccLayer.shown and blueFill(), mode..": clearcast sheen on, fill pale blue "..ns.BarStatus())
   assert(ready(ticks[1]) and ready(ticks[2]) and ticks[1].px==clawX, mode..": ticks stay at their cost, white")
   assert(not dimmed(), mode..": no dim while it's free")
+  assert(goldLayer.shown, mode..": the combo gold layer is separate")
   clearcast = false; fire("UNIT_AURA","player")
-  assert(not ccLayer.shown and dimmed() and not ready(ticks[1]), mode..": back to normal")
+  assert(not ccLayer.shown and not fill.desat and dimmed() and not ready(ticks[1]), mode..": back to normal")
 end
-clearcast = true; SlashCmdList.MOONGLADE("bar clearcast"); assert(not ccLayer.shown and MoongladeDB.bar.clearcast==false, "clearcast glow off")
-registered.Moonglade_Bar_clearcast:SetValue(true); assert(ccLayer.shown, "on via panel")
-formID=5; fire("UPDATE_SHAPESHIFT_FORM"); SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and not ccLayer.shown, "no clearcast glow out of cat"); SlashCmdList.MOONGLADE("bar move")
+clearcast = true; SlashCmdList.MOONGLADE("bar clearcast"); assert(not ccLayer.shown and not fill.desat and not dimmed() and energyBar.color[1]==1 and MoongladeDB.bar.clearcast==false, "clearcast look off: plain bright bar")
+registered.Moonglade_Bar_clearcast:SetValue(true); assert(ccLayer.shown and blueFill(), "on via panel")
+formID=5; fire("UPDATE_SHAPESHIFT_FORM"); SlashCmdList.MOONGLADE("bar move"); assert(pbar.shown and not ccLayer.shown and not fill.desat, "no clearcast look out of cat"); SlashCmdList.MOONGLADE("bar move")
 formID=1; clearcast = false; fire("UPDATE_SHAPESHIFT_FORM"); energy=40; fire("UNIT_POWER_FREQUENT","player")
 known.Claw=nil; fire("SPELLS_CHANGED"); assert(not ticks[1].shown and ticks[2].shown, "unknown ability: no tick"); known.Claw=true; fire("SPELLS_CHANGED")
 _G.issecretvalue=function(v) return v=="S" end; energy="S"; cp="S"; combat(true); fire("UNIT_POWER_FREQUENT","player")
 assert(pbar.shown and energyBar.value=="S" and segVals("S"), "secret energy and combo points passed through"); combat(false); _G.issecretvalue=nil; energy=40
-hasTarget=true; cp=3; fire("PLAYER_TARGET_CHANGED"); assert(segVals(3) and glowLayer.shown, "3 points on segments and glow sides")
+hasTarget=true; cp=3; fire("PLAYER_TARGET_CHANGED"); assert(segVals(3) and goldLayer.shown, "3 points on segments and gold overlays")
 cp=5; fire("UNIT_POWER_FREQUENT","player"); assert(segVals(5))
 formID=5; fire("UPDATE_SHAPESHIFT_FORM"); assert(not pbar.shown, "bear: hidden"); formID=1; fire("UPDATE_SHAPESHIFT_FORM"); assert(pbar.shown)
-SlashCmdList.MOONGLADE("bar glow"); assert(not glowLayer.shown and MoongladeDB.bar.glow==false and registered.Moonglade_Bar_glow:GetValue()==false, "glow off")
-registered.Moonglade_Bar_glow:SetValue(true); assert(glowLayer.shown and MoongladeDB.bar.glow==nil, "glow on via panel")
+SlashCmdList.MOONGLADE("bar glow"); assert(not goldLayer.shown and MoongladeDB.bar.glow==false and registered.Moonglade_Bar_glow:GetValue()==false, "glow off")
+registered.Moonglade_Bar_glow:SetValue(true); assert(goldLayer.shown and MoongladeDB.bar.glow==nil, "glow on via panel")
 SlashCmdList.MOONGLADE("bar ticks"); for i=1,2 do assert(not ticks[i].shown) end; assert(MoongladeDB.bar.ticks==false, "ticks off")
 registered.Moonglade_Bar_ticks:SetValue(true); assert(ticks[2].shown, "ticks on via panel")
 SlashCmdList.MOONGLADE("bar off"); assert(not pbar.shown and registered.Moonglade_Bar_enabled:GetValue()==false)

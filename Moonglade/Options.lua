@@ -212,11 +212,11 @@ DependsOn(ticksInit, barInit, BarOn)
 local _, dimInit = BarFlag("dim", "Dim when you can't afford anything",
     "Tint the energy bar gray while you have less energy than your cheapest ticked ability (Ferocious Bite or Claw).")
 DependsOn(dimInit, barInit, BarOn)
-local _, glowInit = BarFlag("glow", "Glow at five combo points",
-    "A soft gold glow around the power bar when you have all five combo points.")
+local _, glowInit = BarFlag("glow", "Gold at five combo points",
+    "The combo point segments turn gold and pulse when you have all five.")
 DependsOn(glowInit, barInit, BarOn)
-local _, clearcastInit = BarFlag("clearcast", "Glow on Clearcasting",
-    "A cool blue glow around the energy bar while Clearcasting makes your next ability free.")
+local _, clearcastInit = BarFlag("clearcast", "Blue on Clearcasting",
+    "The energy bar turns pale blue and shimmers while Clearcasting makes your next ability free.")
 DependsOn(clearcastInit, barInit, BarOn)
 
 local barScale = Proxy("Bar_scale", Settings.VarType.Number, "UI scale", 1,
