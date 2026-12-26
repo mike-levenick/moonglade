@@ -51,15 +51,13 @@ Status: ✅ done · ⏳ next · ⏸ later
 - Swap the game's addon link: remove `AddOns/SwingHider`, add
   `AddOns/Moonglade` → the repo's `Moonglade/` folder.
 
-### 4. GitHub ⏳
+### 4. GitHub and the local folder ✅
 - ✅ Repo renamed to `mike-levenick/moonglade` on 2026-12-21 (the old URL
   redirects; the local remote points at the new one).
-- ⏳ Rename the local folder `~/nosync/swinghider` → `~/nosync/moonglade`, and
-  move Claude's notes for this project
-  (`~/.claude/projects/-Users-mlev-nosync-swinghider/`) to match. Then
-  restart Claude Code from the new folder. Re-point the game's
-  `AddOns/Moonglade` link at the new path at the same time. Claude does
-  this at the end of a session, since the session runs from that folder.
+- ✅ Local folder renamed `~/nosync/swinghider` → `~/nosync/moonglade` on
+  2026-12-26. The game's `AddOns/Moonglade` link and Claude's notes for the
+  project (`~/.claude/projects/-Users-mlev-nosync-moonglade/memory/`) moved
+  with it. Start Claude Code from `~/nosync/moonglade` from now on.
 
 ### 5. CurseForge and release ⏸ (you)
 - Create the CurseForge project as **Moonglade** (game: WoW Forever), then
